@@ -9,14 +9,11 @@ import {
   Info,
 } from 'lucide-react';
 
+import { findPackageIdByName } from '../utils/memberMapper';
+
 const GENDER_OPTIONS = [
   { value: 'Laki-Laki', label: 'Laki-laki' },
   { value: 'Wanita', label: 'Perempuan' },
-];
-
-const PACKAGE_OPTIONS = [
-  { value: 'Gym', label: 'Gym' },
-  { value: 'Gym+Treadmill', label: 'Gym + Treadmill' },
 ];
 
 const PAYMENT_METHOD_OPTIONS = [
@@ -39,6 +36,47 @@ function getTodayDate() {
     .slice(0, 10);
 }
 
+function calculateEndDate(startDate, selectedPackage) {
+  if (!startDate || !selectedPackage) return '';
+
+  const duration = Number(selectedPackage.durasi);
+
+  if (!Number.isFinite(duration) || duration <= 0) return '';
+
+  // Mengikuti controller Member backend saat ini.
+  const endDate = new Date(`${startDate}T00:00:00`);
+
+  endDate.setDate(endDate.getDate() + duration * 30);
+
+  const year = endDate.getFullYear();
+  const month = String(endDate.getMonth() + 1).padStart(2, '0');
+  const day = String(endDate.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
+}
+
+function formatDateIndo(dateString) {
+  if (!dateString) return '-';
+
+  const date = new Date(`${dateString}T00:00:00`);
+
+  if (Number.isNaN(date.getTime())) return '-';
+
+  return date.toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+function formatCurrency(value) {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  }).format(Number(value) || 0);
+}
+
 function getInitialForm(member) {
   return {
     nama: member?.nama || '',
@@ -50,12 +88,14 @@ function getInitialForm(member) {
         : member?.gender === 'Laki-laki'
           ? 'Laki-Laki'
           : member?.gender || 'Laki-Laki',
-    paket:
-      member?.paket === 'Gym + Treadmill'
-        ? 'Gym+Treadmill'
-        : member?.paket || 'Gym',
+
+    paket: member?.paket || '',
+    idPaket: member?.idPaket
+      ? String(member.idPaket)
+      : '',
+
     tanggalMulai: member?.tanggalMulai || getTodayDate(),
-    tanggalBerakhir: member?.tanggalBerakhir || '',
+
     metodePembayaran: 'Cash',
     statusPembayaran: 'Lunas',
   };
@@ -93,16 +133,38 @@ const INPUT_CLASS =
 
 function MemberFormPage({
   member = null,
-  onSave,
-  onCancel,
+  packages = [],
+  packagesLoading = false,
+  packagesError = '',
+  isSaving = false,
+  saveError = '',
+  onSave = () => {},
+  onCancel = () => {},
 }) {
   const isEditing = Boolean(member);
 
-  const [form, setForm] = useState(() =>
-    getInitialForm(member)
+  const [form, setForm] = useState(() => getInitialForm(member));
+  const [errors, setErrors] = useState({});
+
+  // Mendapatkan ID paket awal ketika membuka form edit.
+  const matchedPackageId = findPackageIdByName(
+    form.paket,
+    packages
   );
 
-  const [errors, setErrors] = useState({});
+  const selectedPackageId =
+    form.idPaket || (
+      matchedPackageId ? String(matchedPackageId) : ''
+    );
+
+  const selectedPackage = packages.find(
+    (item) => String(item.id_paket) === selectedPackageId
+  );
+
+  const tanggalBerakhir = calculateEndDate(
+    form.tanggalMulai,
+    selectedPackage
+  );
 
   const handleChange = (field, value) => {
     setForm((current) => ({
@@ -114,6 +176,23 @@ function MemberFormPage({
       ...current,
       [field]: undefined,
       tanggal: undefined,
+    }));
+  };
+
+  const handlePackageChange = (value) => {
+    const selected = packages.find(
+      (item) => String(item.id_paket) === value
+    );
+
+    setForm((current) => ({
+      ...current,
+      idPaket: value,
+      paket: selected?.nama_paket || '',
+    }));
+
+    setErrors((current) => ({
+      ...current,
+      idPaket: undefined,
     }));
   };
 
@@ -133,12 +212,39 @@ function MemberFormPage({
         'Gunakan format 08... atau +628...';
     }
 
-    if (!form.tanggalMulai || !form.tanggalBerakhir) {
+    if (!form.alamat.trim()) {
+      nextErrors.alamat = 'Alamat wajib diisi.';
+    }
+
+    if (!form.gender) {
+      nextErrors.gender = 'Jenis kelamin wajib dipilih.';
+    }
+
+    if (!selectedPackageId || !selectedPackage) {
+      nextErrors.idPaket = 'Pilih paket membership.';
+    }
+
+    if (!form.tanggalMulai) {
+      nextErrors.tanggal = 'Tanggal mulai wajib diisi.';
+    } else if (selectedPackage && !tanggalBerakhir) {
       nextErrors.tanggal =
-        'Tanggal mulai dan berakhir wajib diisi.';
-    } else if (form.tanggalBerakhir <= form.tanggalMulai) {
-      nextErrors.tanggal =
-        'Tanggal berakhir harus setelah tanggal mulai.';
+        'Tanggal akhir membership tidak dapat dihitung.';
+    }
+
+    if (!isEditing) {
+      if (!PAYMENT_METHOD_OPTIONS.includes(form.metodePembayaran)) {
+        nextErrors.metodePembayaran =
+          'Pilih metode pembayaran.';
+      }
+
+      if (
+        !PAYMENT_STATUS_OPTIONS.some(
+          (option) => option.value === form.statusPembayaran
+        )
+      ) {
+        nextErrors.statusPembayaran =
+          'Pilih status pembayaran.';
+      }
     }
 
     setErrors(nextErrors);
@@ -149,17 +255,24 @@ function MemberFormPage({
   const handleSubmit = (event) => {
     event.preventDefault();
 
-    if (!validateForm()) return;
+    if (isSaving || !validateForm()) return;
 
     const payload = {
       id: member?.id,
+      idMembership: member?.idMembership,
+      idRiwayatMembership: member?.idRiwayatMembership,
+
+      idPaket: Number(selectedPackageId),
+
       nama: form.nama.trim(),
       telepon: form.telepon.trim(),
       alamat: form.alamat.trim(),
       gender: form.gender,
-      paket: form.paket,
+
+      paket: selectedPackage.nama_paket,
       tanggalMulai: form.tanggalMulai,
-      tanggalBerakhir: form.tanggalBerakhir,
+      tanggalBerakhir: tanggalBerakhir,
+
       payment: !isEditing
         ? {
             metodePembayaran: form.metodePembayaran,
@@ -171,6 +284,11 @@ function MemberFormPage({
     onSave(payload);
   };
 
+  const submitDisabled =
+    isSaving ||
+    packagesLoading ||
+    packages.length === 0;
+
   return (
     <div className="space-y-5 max-w-[1000px] mx-auto">
       {/* Page Header */}
@@ -178,7 +296,8 @@ function MemberFormPage({
         <button
           type="button"
           onClick={onCancel}
-          className="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors"
+          disabled={isSaving}
+          className="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors disabled:opacity-50"
           aria-label="Kembali ke Data Member"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -234,6 +353,7 @@ function MemberFormPage({
                   placeholder="Masukkan nama lengkap"
                   className={INPUT_CLASS}
                   autoComplete="name"
+                  disabled={isSaving}
                 />
               </FormField>
             </div>
@@ -252,22 +372,25 @@ function MemberFormPage({
                 placeholder="081234567890"
                 className={INPUT_CLASS}
                 autoComplete="tel"
+                disabled={isSaving}
               />
             </FormField>
 
-            <FormField label="Jenis Kelamin">
+            <FormField
+              label="Jenis Kelamin"
+              required
+              error={errors.gender}
+            >
               <select
                 value={form.gender}
                 onChange={(event) =>
                   handleChange('gender', event.target.value)
                 }
                 className={INPUT_CLASS}
+                disabled={isSaving}
               >
                 {GENDER_OPTIONS.map((option) => (
-                  <option
-                    key={option.value}
-                    value={option.value}
-                  >
+                  <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
                 ))}
@@ -275,7 +398,11 @@ function MemberFormPage({
             </FormField>
 
             <div className="sm:col-span-2">
-              <FormField label="Alamat">
+              <FormField
+                label="Alamat"
+                required
+                error={errors.alamat}
+              >
                 <textarea
                   rows={3}
                   value={form.alamat}
@@ -284,6 +411,7 @@ function MemberFormPage({
                   }
                   placeholder="Masukkan alamat domisili"
                   className={`${INPUT_CLASS} resize-y`}
+                  disabled={isSaving}
                 />
               </FormField>
             </div>
@@ -310,31 +438,63 @@ function MemberFormPage({
 
           <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <FormField label="Paket Membership">
+              <FormField
+                label="Paket Membership"
+                required
+                error={errors.idPaket}
+              >
                 <select
-                  value={form.paket}
+                  value={selectedPackageId}
                   onChange={(event) =>
-                    handleChange('paket', event.target.value)
+                    handlePackageChange(event.target.value)
                   }
-                  className={INPUT_CLASS}
+                  disabled={
+                    packagesLoading ||
+                    packages.length === 0 ||
+                    isSaving
+                  }
+                  className={`${INPUT_CLASS} disabled:bg-slate-100 disabled:text-slate-400`}
                 >
-                  {PACKAGE_OPTIONS.map((option) => (
+                  <option value="">
+                    {packagesLoading
+                      ? 'Memuat daftar paket...'
+                      : packages.length === 0
+                        ? 'Paket belum tersedia'
+                        : 'Pilih paket membership'}
+                  </option>
+
+                  {packages.map((item) => (
                     <option
-                      key={option.value}
-                      value={option.value}
+                      key={item.id_paket}
+                      value={String(item.id_paket)}
                     >
-                      {option.label}
+                      {item.nama_paket} — {item.durasi}{' '}
+                      {item.satuan_durasi} — {formatCurrency(item.harga)}
                     </option>
                   ))}
                 </select>
               </FormField>
 
-              <p className="text-[11.5px] text-slate-400 mt-1.5">
-                Pilihan paket akan disesuaikan dengan data pada tabel Paket.
-              </p>
+              {packagesError && (
+                <p className="text-[11.5px] text-rose-600 mt-1.5">
+                  {packagesError}
+                </p>
+              )}
+
+              {!packagesLoading &&
+                packages.length === 0 &&
+                !packagesError && (
+                  <p className="text-[11.5px] text-slate-400 mt-1.5">
+                    Daftar paket belum tersedia.
+                  </p>
+                )}
             </div>
 
-            <FormField label="Tanggal Mulai" required>
+            <FormField
+              label="Tanggal Mulai"
+              required
+              error={errors.tanggal}
+            >
               <input
                 type="date"
                 value={form.tanggalMulai}
@@ -342,29 +502,29 @@ function MemberFormPage({
                   handleChange('tanggalMulai', event.target.value)
                 }
                 className={INPUT_CLASS}
+                disabled={isSaving}
               />
             </FormField>
 
-            <FormField label="Tanggal Berakhir" required>
+            <FormField label="Perkiraan Tanggal Berakhir">
               <input
-                type="date"
-                min={
-                  form.tanggalMulai
-                    ? form.tanggalMulai
-                    : undefined
+                type="text"
+                value={
+                  tanggalBerakhir
+                    ? formatDateIndo(tanggalBerakhir)
+                    : '-'
                 }
-                value={form.tanggalBerakhir}
-                onChange={(event) =>
-                  handleChange('tanggalBerakhir', event.target.value)
-                }
-                className={INPUT_CLASS}
+                readOnly
+                className={`${INPUT_CLASS} bg-slate-50 text-slate-600`}
               />
             </FormField>
 
-            {errors.tanggal && (
-              <div className="sm:col-span-2 text-[12px] text-rose-600 flex items-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5" />
-                {errors.tanggal}
+            {selectedPackage && (
+              <div className="sm:col-span-2 text-[12px] text-slate-500">
+                Harga paket:{' '}
+                <strong className="text-slate-800">
+                  {formatCurrency(selectedPackage.harga)}
+                </strong>
               </div>
             )}
 
@@ -372,9 +532,9 @@ function MemberFormPage({
               <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
 
               <p className="text-[12px] text-blue-800 leading-relaxed">
-                Status membership ditentukan berdasarkan periode
-                keanggotaan. Status tidak diinput secara manual pada
-                form ini.
+                Tanggal berakhir dihitung otomatis oleh backend.
+                Perkiraan di atas mengikuti perhitungan durasi paket
+                yang saat ini diterapkan backend.
               </p>
             </div>
           </div>
@@ -402,14 +562,17 @@ function MemberFormPage({
             <div className="p-5 space-y-4">
               <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-100">
                 <p className="text-[12px] text-amber-800 leading-relaxed">
-                  Harga paket akan mengikuti data pada tabel Paket.
-                  Pencatatan transaksi otomatis akan dihubungkan
-                  dengan backend pada tahap integrasi.
+                  Harga paket dan pencatatan transaksi akan mengikuti
+                  data yang diproses backend.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <FormField label="Metode Pembayaran">
+                <FormField
+                  label="Metode Pembayaran"
+                  required
+                  error={errors.metodePembayaran}
+                >
                   <select
                     value={form.metodePembayaran}
                     onChange={(event) =>
@@ -419,6 +582,7 @@ function MemberFormPage({
                       )
                     }
                     className={INPUT_CLASS}
+                    disabled={isSaving}
                   >
                     {PAYMENT_METHOD_OPTIONS.map((method) => (
                       <option key={method} value={method}>
@@ -428,7 +592,11 @@ function MemberFormPage({
                   </select>
                 </FormField>
 
-                <FormField label="Status Pembayaran">
+                <FormField
+                  label="Status Pembayaran"
+                  required
+                  error={errors.statusPembayaran}
+                >
                   <select
                     value={form.statusPembayaran}
                     onChange={(event) =>
@@ -438,6 +606,7 @@ function MemberFormPage({
                       )
                     }
                     className={INPUT_CLASS}
+                    disabled={isSaving}
                   >
                     {PAYMENT_STATUS_OPTIONS.map((option) => (
                       <option
@@ -454,21 +623,40 @@ function MemberFormPage({
           </section>
         )}
 
+        {/* Save Error */}
+        {saveError && (
+          <div
+            role="alert"
+            className="p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[13px]"
+          >
+            <div className="flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <p>{saveError}</p>
+            </div>
+          </div>
+        )}
+
         {/* Form Actions */}
         <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-2.5 pb-2">
           <button
             type="button"
             onClick={onCancel}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[13.5px] font-medium transition-colors"
+            disabled={isSaving}
+            className="w-full sm:w-auto px-5 py-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[13.5px] font-medium transition-colors disabled:opacity-50"
           >
             Batal
           </button>
 
           <button
             type="submit"
-            className="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-[#18181B] hover:bg-zinc-800 text-white text-[13.5px] font-medium transition-colors"
+            disabled={submitDisabled}
+            className="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-[#18181B] hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed text-white text-[13.5px] font-medium transition-colors"
           >
-            {isEditing ? 'Simpan Perubahan' : 'Simpan Member'}
+            {isSaving
+              ? 'Menyimpan...'
+              : isEditing
+                ? 'Simpan Perubahan'
+                : 'Simpan Member'}
           </button>
         </div>
       </form>

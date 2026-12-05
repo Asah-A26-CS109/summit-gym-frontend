@@ -1,0 +1,132 @@
+
+function mapGender(gender) {
+  if (gender === 'Laki-Laki') return 'Laki-laki';
+  if (gender === 'Wanita') return 'Perempuan';
+
+  return '';
+}
+
+function normalizePackageName(name = '') {
+  return String(name).replace(/\s+/g, '').toLowerCase();
+}
+
+// Mapping response GET /members.
+export function mapMemberListItem(apiMember) {
+  return {
+    id: apiMember.nomor_kartu ?? `MBR-${apiMember.id_membership}`,
+    idMembership: apiMember.id_membership,
+    idRiwayatMembership: apiMember.id_riwayat ?? null,
+    nomorKartu: apiMember.nomor_kartu ?? '-',
+
+    nama: apiMember.nama ?? '-',
+    telepon: apiMember.no_telp ?? '',
+    alamat: '',
+    gender: '',
+
+    paket: apiMember.nama_paket ?? '-',
+    tanggalMulai: apiMember.tanggal_mulai ?? '',
+    tanggalBerakhir: apiMember.tanggal_akhir ?? '',
+    status: apiMember.status_membership ?? 'Belum tersedia',
+
+    // Prediksi AI belum tersedia.
+    risikoAI: null,
+  };
+}
+
+// Mapping response GET /members/:id.
+export function mapMemberDetail(apiMember) {
+  const rawHistory = Array.isArray(apiMember.riwayat_membership)
+    ? apiMember.riwayat_membership
+    : [];
+
+  const riwayatMembership = rawHistory
+    .map((history) => ({
+      idRiwayat: history.id_riwayat,
+      paket: history.nama_paket ?? '-',
+      tanggalMulai: history.tanggal_mulai ?? '',
+      tanggalBerakhir: history.tanggal_akhir ?? '',
+      status: history.status_membership ?? 'Belum tersedia',
+    }))
+    .sort((a, b) =>
+      (b.tanggalMulai || '').localeCompare(a.tanggalMulai || '')
+    );
+
+  const latestHistory = riwayatMembership[0] ?? null;
+
+  const riwayatKunjungan = (
+    Array.isArray(apiMember.riwayat_kunjungan)
+      ? apiMember.riwayat_kunjungan
+      : []
+  ).map((visit) => ({
+    tanggalKunjungan: visit.tanggal_kunjungan ?? '',
+    waktuCheckIn: visit.waktu_check_in ?? '',
+    waktuCheckOut: visit.waktu_check_out ?? '',
+    nomorLoker: visit.nomor_loker ?? '-',
+  }));
+
+  return {
+    id: apiMember.nomor_kartu ?? `MBR-${apiMember.id_membership}`,
+    idMembership: apiMember.id_membership,
+    idRiwayatMembership: latestHistory?.idRiwayat ?? null,
+    nomorKartu: apiMember.nomor_kartu ?? '-',
+
+    nama: apiMember.nama_pengunjung ?? '-',
+    gender: mapGender(apiMember.jenis_kelamin),
+    telepon: apiMember.no_telp ?? '',
+    alamat: apiMember.alamat_pengunjung ?? '',
+
+    paket: latestHistory?.paket ?? '-',
+    tanggalMulai: latestHistory?.tanggalMulai ?? '',
+    tanggalBerakhir: latestHistory?.tanggalBerakhir ?? '',
+    status: latestHistory?.status ?? 'Belum tersedia',
+
+    riwayatMembership,
+    riwayatKunjungan,
+
+    risikoAI: null,
+  };
+}
+
+// Mapping form ke payload POST /members.
+export function mapMemberCreatePayload(form) {
+  return {
+    nama_pengunjung: form.nama.trim(),
+    no_telp: form.telepon.trim(),
+    jenis_kelamin: form.gender,
+    alamat_pengunjung: form.alamat.trim(),
+
+    id_paket: Number(form.idPaket),
+    tanggal_mulai: form.tanggalMulai,
+
+    metode_pembayaran: form.payment.metodePembayaran,
+    status_pembayaran: form.payment.statusPembayaran,
+  };
+}
+
+// Mapping form ke payload PATCH /members/:id.
+export function mapMemberUpdatePayload(form) {
+  return {
+    nama_pengunjung: form.nama.trim(),
+    no_telp: form.telepon.trim(),
+    jenis_kelamin: form.gender,
+    alamat_pengunjung: form.alamat.trim(),
+
+    id_riwayat_membership:
+      form.idRiwayatMembership ?? undefined,
+
+    id_paket: Number(form.idPaket),
+    tanggal_mulai: form.tanggalMulai,
+  };
+}
+
+// Mencocokkan nama paket dengan ID paket dari API.
+export function findPackageIdByName(packageName, packages = []) {
+  const normalizedName = normalizePackageName(packageName);
+
+  const matchedPackage = packages.find(
+    (item) =>
+      normalizePackageName(item.nama_paket) === normalizedName
+  );
+
+  return matchedPackage?.id_paket ?? null;
+}

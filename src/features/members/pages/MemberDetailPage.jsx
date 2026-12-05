@@ -149,20 +149,25 @@ function MemberDetailPage({
     );
   }
 
-  // Mencocokkan riwayat kunjungan dengan member yang sedang dibuka.
-  const memberVisits = attendance.filter(
-    (item) =>
-      item.idMember === member.id ||
-      item.namaPengunjung?.toLowerCase() === member.nama?.toLowerCase()
-  );
+  // Menggunakan riwayat kunjungan dari API Detail Member.
+  // Fallback attendance hanya digunakan jika properti API belum tersedia.
+  const memberVisits = Array.isArray(member.riwayatKunjungan)
+    ? member.riwayatKunjungan
+    : attendance.filter(
+        (item) =>
+          item.idMember === member.id ||
+          item.namaPengunjung?.toLowerCase() ===
+            member.nama?.toLowerCase()
+      );
 
-  // Fallback sementara jika data riwayat membership belum tersedia.
+  // Menggunakan riwayat membership dari API.
+  // Fallback digunakan jika data riwayat belum tersedia.
   const membershipHistory =
     member.riwayatMembership?.length > 0
       ? member.riwayatMembership
       : [
           {
-            idMembership: member.idMembership || member.id,
+            idRiwayat: null,
             paket: member.paket,
             tanggalMulai: member.tanggalMulai,
             tanggalBerakhir: member.tanggalBerakhir,
@@ -214,7 +219,9 @@ function MemberDetailPage({
             </h1>
 
             <p className="text-[13px] text-slate-500">
-              {member.id} · {member.gender} · Anggota Bulanan
+              {member.gender
+                ? `${member.id} · ${member.gender} · Anggota Bulanan`
+                : `${member.id} · Anggota Bulanan`}
             </p>
           </div>
         </div>
@@ -298,7 +305,7 @@ function MemberDetailPage({
               <div className="pt-2 border-t border-slate-100 flex justify-between gap-3">
                 <span className="text-slate-500">Nomor Kartu</span>
                 <span className="font-medium text-slate-800">
-                  {member.nomorKartu || member.idMembership || '-'}
+                  {member.nomorKartu || member.id || '-'}
                 </span>
               </div>
             </div>
@@ -384,9 +391,12 @@ function MemberDetailPage({
                   </thead>
 
                   <tbody className="divide-y divide-slate-100 text-[13.5px]">
-                    {memberVisits.map((visit) => (
+                    {memberVisits.map((visit, index) => (
                       <tr
-                        key={visit.idKunjungan}
+                        key={
+                          visit.idKunjungan ||
+                          `${visit.tanggalKunjungan || visit.tanggal}-${visit.waktuCheckIn}-${index}`
+                        }
                         className="hover:bg-slate-50/60"
                       >
                         <td className="py-3 px-5 font-medium text-slate-800">
@@ -396,7 +406,8 @@ function MemberDetailPage({
                         </td>
 
                         <td className="py-3 px-4 text-slate-600">
-                          {visit.waktuCheckIn || '-'} WIB
+                          {visit.waktuCheckIn || '-'}
+                          {visit.waktuCheckIn ? ' WIB' : ''}
                         </td>
 
                         <td className="py-3 px-4 text-slate-600">
@@ -431,7 +442,7 @@ function MemberDetailPage({
                 <tbody className="divide-y divide-slate-100 text-[13.5px]">
                   {membershipHistory.map((history, index) => (
                     <tr
-                      key={history.idMembership || index}
+                      key={history.idRiwayat ?? index}
                       className="hover:bg-slate-50/60"
                     >
                       <td className="py-3.5 px-5">
@@ -440,7 +451,7 @@ function MemberDetailPage({
                         </div>
 
                         <div className="text-[11.5px] text-slate-400 font-mono">
-                          {history.idMembership || '-'}
+                          {history.idRiwayat ?? '-'}
                         </div>
                       </td>
 
