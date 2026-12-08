@@ -1,0 +1,467 @@
+
+import {
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+  useParams,
+} from 'react-router-dom';
+
+import AppLayout from '../components/layout/AppLayout';
+import PlaceholderPage from '../components/ui/PlaceholderPage';
+
+import DashboardPage from '../features/dashboard/pages/DashboardPage';
+import MemberPage from '../features/members/pages/MemberPage';
+import MemberDetailPage from '../features/members/pages/MemberDetailPage';
+import MemberFormPage from '../features/members/pages/MemberFormPage';
+
+// Menentukan halaman aktif berdasarkan URL.
+function getCurrentScreen(pathname) {
+  if (pathname === '/' || pathname === '/dashboard') {
+    return 'dashboard';
+  }
+
+  if (pathname === '/members') {
+    return 'member';
+  }
+
+  if (
+    pathname === '/members/new' ||
+    /^\/members\/[^/]+\/edit$/.test(pathname)
+  ) {
+    return 'member-form';
+  }
+
+  if (/^\/members\/[^/]+$/.test(pathname)) {
+    return 'member-detail';
+  }
+
+  const routeMap = {
+    '/attendance': 'kehadiran',
+    '/subscriptions': 'langganan',
+    '/transactions': 'transaksi',
+    '/products': 'produk',
+    '/analytics': 'analitik',
+    '/settings': 'pengaturan',
+    '/login': 'login',
+  };
+
+  return routeMap[pathname] || 'dashboard';
+}
+
+// Tampilan loading.
+function RouteLoading({ message }) {
+  return (
+    <div
+      role="status"
+      className="bg-white rounded-xl border border-slate-200 p-12 text-center space-y-3"
+    >
+      <div className="mx-auto h-7 w-7 rounded-full border-2 border-slate-200 border-t-zinc-900 animate-spin" />
+
+      <p className="text-sm text-slate-500">
+        {message}
+      </p>
+    </div>
+  );
+}
+
+// Tampilan error.
+function RouteError({ title, message, onBack }) {
+  return (
+    <div
+      role="alert"
+      className="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3"
+    >
+      <h2 className="text-lg font-semibold text-rose-700">
+        {title}
+      </h2>
+
+      <p className="text-sm text-slate-500">
+        {message}
+      </p>
+
+      <button
+        type="button"
+        onClick={onBack}
+        className="px-4 py-2 rounded-lg bg-zinc-900 text-white text-sm"
+      >
+        Kembali ke Data Member
+      </button>
+    </div>
+  );
+}
+
+// Mencocokkan ID Member dari URL.
+function matchesMemberId(member, id) {
+  return (
+    String(member.id) === id ||
+    String(member.idMembership) === id
+  );
+}
+
+// Halaman detail berdasarkan ID dari URL.
+function MemberDetailRoute({
+  members,
+  membersLoading,
+  selectedMember,
+  isLoading,
+  error,
+  onBack,
+  onEdit,
+}) {
+  const { id } = useParams();
+
+  // Prioritaskan data detail hasil GET /members/:id.
+  const member =
+    (selectedMember && matchesMemberId(selectedMember, id)
+      ? selectedMember
+      : null) ||
+    members.find((item) => matchesMemberId(item, id));
+
+  if (isLoading || (membersLoading && !member)) {
+    return (
+      <RouteLoading message="Memuat detail member..." />
+    );
+  }
+
+  if (error) {
+    return (
+      <RouteError
+        title="Gagal Memuat Detail Member"
+        message={error}
+        onBack={onBack}
+      />
+    );
+  }
+
+  if (!member) {
+    return (
+      <PlaceholderPage
+        title="Member tidak ditemukan"
+        onBack={onBack}
+      />
+    );
+  }
+
+  return (
+    <MemberDetailPage
+      member={member}
+      attendance={[]}
+      onBack={onBack}
+      onEdit={onEdit}
+    />
+  );
+}
+
+// Halaman tambah atau edit Member.
+function MemberFormRoute({
+  members,
+  membersLoading,
+  selectedMember,
+  packages,
+  packagesLoading,
+  packagesError,
+  detailLoading,
+  detailError,
+  isSaving,
+  saveError,
+  onSave,
+  onCancel,
+}) {
+  const { id } = useParams();
+
+  // Route tanpa ID digunakan untuk tambah Member.
+  // Route dengan ID digunakan untuk edit Member.
+  const member = id
+    ? (
+        (selectedMember && matchesMemberId(selectedMember, id)
+          ? selectedMember
+          : null) ||
+        members.find((item) => matchesMemberId(item, id))
+      )
+    : null;
+
+  if (
+    id &&
+    (detailLoading || (membersLoading && !member))
+  ) {
+    return (
+      <RouteLoading message="Memuat data member..." />
+    );
+  }
+
+  if (id && detailError) {
+    return (
+      <RouteError
+        title="Gagal Memuat Data Member"
+        message={detailError}
+        onBack={() => onCancel(null)}
+      />
+    );
+  }
+
+  if (id && !member) {
+    return (
+      <PlaceholderPage
+        title="Member tidak ditemukan"
+        onBack={() => onCancel(null)}
+      />
+    );
+  }
+
+  return (
+    <MemberFormPage
+      key={member?.id || 'new-member'}
+      member={member}
+      packages={packages}
+      packagesLoading={packagesLoading}
+      packagesError={packagesError}
+      isSaving={isSaving}
+      saveError={saveError}
+      onSave={onSave}
+      onCancel={() => onCancel(member)}
+    />
+  );
+}
+
+function AppRoutes({
+  members = [],
+  membersLoading = false,
+  membersError = '',
+
+  packages = [],
+  packagesLoading = false,
+  packagesError = '',
+
+  selectedMember = null,
+
+  detailLoading = false,
+  detailError = '',
+
+  formDetailLoading = false,
+  formDetailError = '',
+
+  memberSaving = false,
+  memberSaveError = '',
+
+  onNavigate,
+  onSelectMember,
+  onAddMember,
+  onEditMember,
+  onSaveMember,
+  onCancelMemberForm,
+  onResetDemoData,
+  onSelectMemberDetail,
+}) {
+  const location = useLocation();
+
+  const currentScreen = getCurrentScreen(location.pathname);
+
+  // Mengambil ID dari URL, kecuali halaman tambah Member.
+  const routeMatch =
+    location.pathname === '/members/new'
+      ? null
+      : location.pathname.match(
+          /^\/members\/([^/]+)(?:\/edit)?$/
+        );
+
+  const routeMemberId = routeMatch?.[1] || null;
+
+  // Member aktif untuk ditampilkan di Topbar.
+  const activeMember = routeMemberId
+    ? (
+        (selectedMember &&
+        matchesMemberId(selectedMember, routeMemberId)
+          ? selectedMember
+          : null) ||
+        members.find((item) =>
+          matchesMemberId(item, routeMemberId)
+        )
+      )
+    : null;
+
+  const isEditingMember =
+    currentScreen === 'member-form' &&
+    location.pathname.endsWith('/edit');
+
+  return (
+    <Routes>
+      <Route
+        element={
+          <AppLayout
+            currentScreen={currentScreen}
+            selectedMember={activeMember}
+            isEditingMember={isEditingMember}
+            onNavigate={onNavigate}
+            members={members}
+            products={[]}
+            onSelectMemberDetail={onSelectMemberDetail}
+            onResetDemoData={onResetDemoData}
+          />
+        }
+      >
+        {/* Redirect halaman utama */}
+        <Route
+          index
+          element={<Navigate to="/dashboard" replace />}
+        />
+
+        {/* Dashboard */}
+        <Route
+          path="dashboard"
+          element={
+            <DashboardPage onNavigate={onNavigate} />
+          }
+        />
+
+        {/* Daftar Member */}
+        <Route
+          path="members"
+          element={
+            <MemberPage
+              members={members}
+              isLoading={membersLoading}
+              error={membersError}
+              onSelectMember={onSelectMember}
+              onAddMember={onAddMember}
+              onEditMember={onEditMember}
+            />
+          }
+        />
+
+        {/* Tambah Member */}
+        <Route
+          path="members/new"
+          element={
+            <MemberFormRoute
+              members={members}
+              packages={packages}
+              packagesLoading={packagesLoading}
+              packagesError={packagesError}
+              isSaving={memberSaving}
+              saveError={memberSaveError}
+              onSave={onSaveMember}
+              onCancel={onCancelMemberForm}
+            />
+          }
+        />
+
+        {/* Detail Member */}
+        <Route
+          path="members/:id"
+          element={
+            <MemberDetailRoute
+              members={members}
+              membersLoading={membersLoading}
+              selectedMember={selectedMember}
+              isLoading={detailLoading}
+              error={detailError}
+              onBack={() => onNavigate('member')}
+              onEdit={onEditMember}
+            />
+          }
+        />
+
+        {/* Edit Member */}
+        <Route
+          path="members/:id/edit"
+          element={
+            <MemberFormRoute
+              members={members}
+              membersLoading={membersLoading}
+              selectedMember={selectedMember}
+              packages={packages}
+              packagesLoading={packagesLoading}
+              packagesError={packagesError}
+              detailLoading={formDetailLoading}
+              detailError={formDetailError}
+              isSaving={memberSaving}
+              saveError={memberSaveError}
+              onSave={onSaveMember}
+              onCancel={onCancelMemberForm}
+            />
+          }
+        />
+
+        {/* Halaman lainnya */}
+        <Route
+          path="attendance"
+          element={
+            <PlaceholderPage
+              title="Kehadiran"
+              onBack={() => onNavigate('dashboard')}
+            />
+          }
+        />
+
+        <Route
+          path="subscriptions"
+          element={
+            <PlaceholderPage
+              title="Langganan & Paket"
+              onBack={() => onNavigate('dashboard')}
+            />
+          }
+        />
+
+        <Route
+          path="transactions"
+          element={
+            <PlaceholderPage
+              title="Transaksi"
+              onBack={() => onNavigate('dashboard')}
+            />
+          }
+        />
+
+        <Route
+          path="products"
+          element={
+            <PlaceholderPage
+              title="Produk F&B"
+              onBack={() => onNavigate('dashboard')}
+            />
+          }
+        />
+
+        <Route
+          path="analytics"
+          element={
+            <PlaceholderPage
+              title="Analitik Membership"
+              onBack={() => onNavigate('dashboard')}
+            />
+          }
+        />
+
+        <Route
+          path="settings"
+          element={
+            <PlaceholderPage
+              title="Pengaturan"
+              onBack={() => onNavigate('dashboard')}
+            />
+          }
+        />
+
+        <Route
+          path="login"
+          element={
+            <PlaceholderPage
+              title="Login"
+              onBack={() => onNavigate('dashboard')}
+            />
+          }
+        />
+
+        {/* URL tidak dikenal */}
+        <Route
+          path="*"
+          element={<Navigate to="/dashboard" replace />}
+        />
+      </Route>
+    </Routes>
+  );
+}
+
+export default AppRoutes;

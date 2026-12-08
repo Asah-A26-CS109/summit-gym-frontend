@@ -1,14 +1,8 @@
 
 import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 
-import { Sidebar } from './components/layout/Sidebar';
-import { Topbar } from './components/layout/Topbar';
-import PlaceholderPage from './components/ui/PlaceholderPage';
-
-import DashboardPage from './features/dashboard/pages/DashboardPage';
-import MemberPage from './features/members/pages/MemberPage';
-import MemberDetailPage from './features/members/pages/MemberDetailPage';
-import MemberFormPage from './features/members/pages/MemberFormPage';
+import AppRoutes from './routes/AppRoutes';
 
 import {
   getMembers,
@@ -24,23 +18,15 @@ import {
   mapMemberUpdatePayload,
 } from './features/members/utils/memberMapper';
 
-const SCREEN_TITLES = {
-  dashboard: 'Dashboard',
-  member: 'Data Member',
-  'member-detail': 'Detail Member',
-  'member-form': 'Form Member',
-  kehadiran: 'Kehadiran',
-  langganan: 'Langganan & Paket',
-  transaksi: 'Transaksi',
-  produk: 'Produk F&B',
-  analitik: 'Analitik Membership',
-  pengaturan: 'Pengaturan',
-  login: 'Login',
-};
+function App({ accessToken: propAccessToken = null }) {
+  const accessToken =
+    propAccessToken ??
+    (import.meta.env.DEV
+      ? sessionStorage.getItem('access_token')
+      : null);
 
-function App({ accessToken = null }) {
-  const [currentScreen, setCurrentScreen] = useState('dashboard');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
 
   // State daftar Member.
   const [members, setMembers] = useState([]);
@@ -65,10 +51,36 @@ function App({ accessToken = null }) {
   const [memberSaving, setMemberSaving] = useState(false);
   const [memberSaveError, setMemberSaveError] = useState('');
 
-  const selectedMemberId = selectedMember?.idMembership;
-  const selectedMemberHasDetail = Boolean(
-    selectedMember?.riwayatMembership
-  );
+  // Mengidentifikasi halaman berdasarkan URL.
+  const isMemberDetailRoute =
+    location.pathname !== '/members/new' &&
+    /^\/members\/[^/]+$/.test(location.pathname);
+
+  const isMemberEditRoute =
+    /^\/members\/[^/]+\/edit$/.test(location.pathname);
+
+  const routeMemberMatch =
+    location.pathname === '/members/new'
+      ? null
+      : location.pathname.match(
+          /^\/members\/([^/]+)(?:\/edit)?$/
+        );
+
+  const routeMemberId = routeMemberMatch
+    ? decodeURIComponent(routeMemberMatch[1])
+    : null;
+
+  // Memastikan selectedMember sesuai dengan ID pada URL.
+  const selectedMemberMatchesRoute =
+    selectedMember &&
+    (
+      String(selectedMember.idMembership) === routeMemberId ||
+      String(selectedMember.id) === routeMemberId
+    );
+
+  const selectedMemberHasDetail =
+    selectedMemberMatchesRoute &&
+    Array.isArray(selectedMember.riwayatMembership);
 
   // Mengambil daftar Member.
   useEffect(() => {
@@ -144,12 +156,12 @@ function App({ accessToken = null }) {
     };
   }, [accessToken]);
 
-  // Mengambil Detail Member ketika halaman detail dibuka.
+  // Mengambil detail Member saat membuka halaman detail atau edit.
   useEffect(() => {
     if (
       !accessToken ||
-      currentScreen !== 'member-detail' ||
-      !selectedMemberId ||
+      !routeMemberId ||
+      (!isMemberDetailRoute && !isMemberEditRoute) ||
       selectedMemberHasDetail
     ) {
       return;
@@ -158,12 +170,17 @@ function App({ accessToken = null }) {
     let isActive = true;
 
     const fetchMemberDetail = async () => {
-      setDetailLoading(true);
-      setDetailError('');
+      if (isMemberEditRoute) {
+        setFormDetailLoading(true);
+        setFormDetailError('');
+      } else {
+        setDetailLoading(true);
+        setDetailError('');
+      }
 
       try {
         const detail = await getMemberById(
-          selectedMemberId,
+          routeMemberId,
           accessToken
         );
 
@@ -172,12 +189,19 @@ function App({ accessToken = null }) {
         }
       } catch (error) {
         if (isActive) {
-          setDetailError(
-            error.message || 'Gagal mengambil detail Member.'
-          );
+          if (isMemberEditRoute) {
+            setFormDetailError(
+              error.message || 'Gagal mengambil data Member untuk diedit.'
+            );
+          } else {
+            setDetailError(
+              error.message || 'Gagal mengambil detail Member.'
+            );
+          }
         }
       } finally {
         if (isActive) {
+          setFormDetailLoading(false);
           setDetailLoading(false);
         }
       }
@@ -190,79 +214,73 @@ function App({ accessToken = null }) {
     };
   }, [
     accessToken,
-    currentScreen,
-    selectedMemberId,
+    routeMemberId,
+    isMemberDetailRoute,
+    isMemberEditRoute,
     selectedMemberHasDetail,
   ]);
 
-  // Mengambil detail lengkap sebelum membuka form edit.
-  // Diperlukan ketika tombol Edit ditekan langsung dari MemberPage.
-  useEffect(() => {
-    if (
-      !accessToken ||
-      currentScreen !== 'member-form' ||
-      !selectedMemberId ||
-      selectedMemberHasDetail
-    ) {
+  // Navigasi berdasarkan URL.
+  const navigateTo = (path) => {
+    navigate(path);
+
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth',
+    });
+  };
+
+  // Menghubungkan navigasi Sidebar dan Topbar dengan URL.
+  const handleNavigate = (screen) => {
+    const routes = {
+      dashboard: '/dashboard',
+      member: '/members',
+      kehadiran: '/attendance',
+      langganan: '/subscriptions',
+      transaksi: '/transactions',
+      produk: '/products',
+      analitik: '/analytics',
+      pengaturan: '/settings',
+      login: '/login',
+    };
+
+    if (screen === 'member-detail') {
+      if (selectedMember) {
+        const memberId =
+          selectedMember.idMembership ?? selectedMember.id;
+
+        navigateTo(`/members/${encodeURIComponent(memberId)}`);
+      } else {
+        navigateTo('/members');
+      }
+
       return;
     }
 
-    let isActive = true;
+    if (screen === 'member-form') {
+      if (selectedMember) {
+        const memberId =
+          selectedMember.idMembership ?? selectedMember.id;
 
-    const fetchFormMemberDetail = async () => {
-      setFormDetailLoading(true);
-      setFormDetailError('');
-
-      try {
-        const detail = await getMemberById(
-          selectedMemberId,
-          accessToken
-        );
-
-        if (isActive) {
-          setSelectedMember(detail);
-        }
-      } catch (error) {
-        if (isActive) {
-          setFormDetailError(
-            error.message || 'Gagal mengambil data Member untuk diedit.'
-          );
-        }
-      } finally {
-        if (isActive) {
-          setFormDetailLoading(false);
-        }
+        navigateTo(`/members/${encodeURIComponent(memberId)}/edit`);
+      } else {
+        navigateTo('/members/new');
       }
-    };
 
-    fetchFormMemberDetail();
+      return;
+    }
 
-    return () => {
-      isActive = false;
-    };
-  }, [
-    accessToken,
-    currentScreen,
-    selectedMemberId,
-    selectedMemberHasDetail,
-  ]);
-
-  const handleNavigate = (screen) => {
-    setCurrentScreen(screen);
-    setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleResetDemoData = () => {
-    setSelectedMember(null);
-    handleNavigate('dashboard');
+    navigateTo(routes[screen] || '/dashboard');
   };
 
   // Memilih Member dari daftar.
   const handleSelectMember = (member) => {
     setSelectedMember(member);
     setDetailError('');
-    handleNavigate('member-detail');
+
+    const memberId = member.idMembership ?? member.id;
+
+    navigateTo(`/members/${encodeURIComponent(memberId)}`);
   };
 
   // Membuka form edit.
@@ -270,14 +288,17 @@ function App({ accessToken = null }) {
     setSelectedMember(member);
     setFormDetailError('');
     setMemberSaveError('');
-    handleNavigate('member-form');
+
+    const memberId = member.idMembership ?? member.id;
+
+    navigateTo(`/members/${encodeURIComponent(memberId)}/edit`);
   };
 
   // Membuka form tambah.
   const handleAddMember = () => {
     setSelectedMember(null);
     setMemberSaveError('');
-    handleNavigate('member-form');
+    navigateTo('/members/new');
   };
 
   // POST atau PATCH Member.
@@ -321,7 +342,7 @@ function App({ accessToken = null }) {
     setMemberSaveError('');
 
     // Kembali ke daftar setelah backend mengonfirmasi penyimpanan.
-    handleNavigate('member');
+    navigateTo('/members');
 
     // Mengambil ulang daftar agar data mengikuti database.
     setMembersLoading(true);
@@ -339,155 +360,63 @@ function App({ accessToken = null }) {
     }
   };
 
-  const isDashboard = currentScreen === 'dashboard';
-  const isMemberPage = currentScreen === 'member';
-  const isMemberDetailPage = currentScreen === 'member-detail';
-  const isMemberFormPage = currentScreen === 'member-form';
+  // Membatalkan form tambah atau edit.
+  const handleCancelMemberForm = (member) => {
+    if (member) {
+      setSelectedMember(member);
+
+      const memberId = member.idMembership ?? member.id;
+
+      navigateTo(`/members/${encodeURIComponent(memberId)}`);
+    } else {
+      setSelectedMember(null);
+      navigateTo('/members');
+    }
+  };
+
+  // Mencari Member dari global search Topbar.
+  const handleSelectMemberDetail = (memberId) => {
+    const member = members.find(
+      (item) =>
+        String(item.id) === String(memberId) ||
+        String(item.idMembership) === String(memberId)
+    );
+
+    if (member) {
+      handleSelectMember(member);
+    }
+  };
+
+  // Reset navigasi demo.
+  const handleResetDemoData = () => {
+    setSelectedMember(null);
+    navigateTo('/dashboard');
+  };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-zinc-900">
-      <Sidebar
-        currentScreen={currentScreen}
-        onNavigate={handleNavigate}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
-        attentionCount={0}
-        activeVisitorsCount={0}
-      />
-
-      <div className="min-h-screen flex flex-col min-w-0 lg:pl-[248px]">
-        <Topbar
-          currentScreen={currentScreen}
-          selectedMember={selectedMember}
-          isEditingMember={
-            isMemberFormPage && Boolean(selectedMember)
-          }
-          onNavigate={handleNavigate}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          members={members}
-          products={[]}
-          onSelectMemberDetail={(memberId) => {
-            const member = members.find(
-              (item) => item.id === memberId
-            );
-
-            if (member) {
-              handleSelectMember(member);
-            }
-          }}
-          onResetDemoData={handleResetDemoData}
-        />
-
-        <main className="flex-1 p-5 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
-          {isDashboard ? (
-            <DashboardPage onNavigate={handleNavigate} />
-          ) : isMemberPage ? (
-            <MemberPage
-              members={members}
-              isLoading={membersLoading}
-              error={membersError}
-              onSelectMember={handleSelectMember}
-              onAddMember={handleAddMember}
-              onEditMember={handleEditMember}
-            />
-          ) : isMemberDetailPage ? (
-            detailLoading ? (
-              <div
-                role="status"
-                className="bg-white rounded-xl border border-slate-200 p-12 text-center space-y-3"
-              >
-                <div className="mx-auto h-7 w-7 rounded-full border-2 border-slate-200 border-t-zinc-900 animate-spin" />
-                <p className="text-sm text-slate-500">
-                  Memuat detail member...
-                </p>
-              </div>
-            ) : detailError ? (
-              <div
-                role="alert"
-                className="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3"
-              >
-                <h2 className="text-lg font-semibold text-rose-700">
-                  Gagal Memuat Detail Member
-                </h2>
-
-                <p className="text-sm text-slate-500">
-                  {detailError}
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => handleNavigate('member')}
-                  className="px-4 py-2 rounded-lg bg-zinc-900 text-white text-sm"
-                >
-                  Kembali ke Data Member
-                </button>
-              </div>
-            ) : (
-              <MemberDetailPage
-                member={selectedMember}
-                attendance={[]}
-                onBack={() => handleNavigate('member')}
-                onEdit={handleEditMember}
-              />
-            )
-          ) : isMemberFormPage ? (
-            formDetailLoading ? (
-              <div
-                role="status"
-                className="bg-white rounded-xl border border-slate-200 p-12 text-center space-y-3"
-              >
-                <div className="mx-auto h-7 w-7 rounded-full border-2 border-slate-200 border-t-zinc-900 animate-spin" />
-                <p className="text-sm text-slate-500">
-                  Memuat data Member...
-                </p>
-              </div>
-            ) : formDetailError ? (
-              <div
-                role="alert"
-                className="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-3"
-              >
-                <h2 className="text-lg font-semibold text-rose-700">
-                  Gagal Memuat Data Member
-                </h2>
-
-                <p className="text-sm text-slate-500">
-                  {formDetailError}
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => handleNavigate('member')}
-                  className="px-4 py-2 rounded-lg bg-zinc-900 text-white text-sm"
-                >
-                  Kembali ke Data Member
-                </button>
-              </div>
-            ) : (
-              <MemberFormPage
-                key={selectedMember?.id || 'new-member'}
-                member={selectedMember}
-                packages={packages}
-                packagesLoading={packagesLoading}
-                packagesError={packagesError}
-                isSaving={memberSaving}
-                saveError={memberSaveError}
-                onSave={handleSaveMember}
-                onCancel={() =>
-                  handleNavigate(
-                    selectedMember ? 'member-detail' : 'member'
-                  )
-                }
-              />
-            )
-          ) : (
-            <PlaceholderPage
-              title={SCREEN_TITLES[currentScreen] || 'Summit Gym'}
-              onBack={() => handleNavigate('dashboard')}
-            />
-          )}
-        </main>
-      </div>
-    </div>
+    <AppRoutes
+      members={members}
+      membersLoading={membersLoading}
+      membersError={membersError}
+      packages={packages}
+      packagesLoading={packagesLoading}
+      packagesError={packagesError}
+      selectedMember={selectedMember}
+      detailLoading={detailLoading}
+      detailError={detailError}
+      formDetailLoading={formDetailLoading}
+      formDetailError={formDetailError}
+      memberSaving={memberSaving}
+      memberSaveError={memberSaveError}
+      onNavigate={handleNavigate}
+      onSelectMember={handleSelectMember}
+      onAddMember={handleAddMember}
+      onEditMember={handleEditMember}
+      onSaveMember={handleSaveMember}
+      onCancelMemberForm={handleCancelMemberForm}
+      onResetDemoData={handleResetDemoData}
+      onSelectMemberDetail={handleSelectMemberDetail}
+    />
   );
 }
 
