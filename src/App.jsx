@@ -1,72 +1,224 @@
 
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import AppRoutes from './routes/AppRoutes';
 
-import { INITIAL_MEMBERS } from './features/members/data/memberData';
+import {
+  getMembers,
+  getMemberById,
+  createMember,
+  updateMember,
+} from './features/members/api/memberApi';
 
-// Menghasilkan ID sementara untuk data simulasi.
-function getNextMemberId(members) {
-  const highestNumber = members.reduce((highest, member) => {
-    const match = String(member.id || '').match(/(\d+)$/);
-    const number = match ? Number(match[1]) : 0;
+import { getPackages } from './features/members/api/packageApi';
 
-    return Math.max(highest, number);
-  }, 0);
+import {
+  mapMemberCreatePayload,
+  mapMemberUpdatePayload,
+} from './features/members/utils/memberMapper';
 
-  return `MBR-${String(highestNumber + 1).padStart(4, '0')}`;
-}
+function App({ accessToken: propAccessToken = null }) {
+  const accessToken =
+    propAccessToken ??
+    (import.meta.env.DEV
+      ? sessionStorage.getItem('access_token')
+      : null);
 
-// Status sementara untuk simulasi frontend.
-function getMembershipStatus(endDate) {
-  const today = new Date();
-  const offset = today.getTimezoneOffset() * 60000;
-
-  const todayString = new Date(today.getTime() - offset)
-    .toISOString()
-    .slice(0, 10);
-
-  return endDate < todayString ? 'Kadaluwarsa' : 'Aktif';
-}
-
-// Menyesuaikan format form dengan format data MemberPage.
-function normalizeMemberData(payload, existingMember, memberId) {
-  const gender =
-    payload.gender === 'Wanita'
-      ? 'Perempuan'
-      : payload.gender === 'Laki-Laki'
-        ? 'Laki-laki'
-        : payload.gender;
-
-  const paket =
-    payload.paket === 'Gym+Treadmill'
-      ? 'Gym + Treadmill'
-      : payload.paket;
-
-  return {
-    ...existingMember,
-    id: memberId,
-    nama: payload.nama,
-    telepon: payload.telepon,
-    alamat: payload.alamat,
-    gender,
-    paket,
-    tanggalMulai: payload.tanggalMulai,
-    tanggalBerakhir: payload.tanggalBerakhir,
-    status: getMembershipStatus(payload.tanggalBerakhir),
-    risikoAI: existingMember?.risikoAI ?? null,
-    payment: payload.payment ?? existingMember?.payment,
-  };
-}
-
-function App() {
   const navigate = useNavigate();
+  const location = useLocation();
 
-  // Satu sumber state untuk seluruh halaman Member.
-  const [members, setMembers] = useState(() => INITIAL_MEMBERS);
+  // State daftar Member.
+  const [members, setMembers] = useState([]);
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [membersError, setMembersError] = useState('');
 
+  // State daftar Paket.
+  const [packages, setPackages] = useState([]);
+  const [packagesLoading, setPackagesLoading] = useState(false);
+  const [packagesError, setPackagesError] = useState('');
+
+  // State Detail Member.
   const [selectedMember, setSelectedMember] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
+
+  // State saat mengambil detail untuk form edit.
+  const [formDetailLoading, setFormDetailLoading] = useState(false);
+  const [formDetailError, setFormDetailError] = useState('');
+
+  // State penyimpanan Member.
+  const [memberSaving, setMemberSaving] = useState(false);
+  const [memberSaveError, setMemberSaveError] = useState('');
+
+  // Mengidentifikasi halaman berdasarkan URL.
+  const isMemberDetailRoute =
+    location.pathname !== '/members/new' &&
+    /^\/members\/[^/]+$/.test(location.pathname);
+
+  const isMemberEditRoute =
+    /^\/members\/[^/]+\/edit$/.test(location.pathname);
+
+  const routeMemberMatch =
+    location.pathname === '/members/new'
+      ? null
+      : location.pathname.match(
+          /^\/members\/([^/]+)(?:\/edit)?$/
+        );
+
+  const routeMemberId = routeMemberMatch
+    ? decodeURIComponent(routeMemberMatch[1])
+    : null;
+
+  // Memastikan selectedMember sesuai dengan ID pada URL.
+  const selectedMemberMatchesRoute =
+    selectedMember &&
+    (
+      String(selectedMember.idMembership) === routeMemberId ||
+      String(selectedMember.id) === routeMemberId
+    );
+
+  const selectedMemberHasDetail =
+    selectedMemberMatchesRoute &&
+    Array.isArray(selectedMember.riwayatMembership);
+
+  // Mengambil daftar Member.
+  useEffect(() => {
+    if (!accessToken) return;
+
+    let isActive = true;
+
+    const fetchMembers = async () => {
+      setMembersLoading(true);
+      setMembersError('');
+
+      try {
+        const data = await getMembers(accessToken);
+
+        if (isActive) {
+          setMembers(data);
+        }
+      } catch (error) {
+        if (isActive) {
+          setMembers([]);
+          setMembersError(
+            error.message || 'Gagal mengambil data Member.'
+          );
+        }
+      } finally {
+        if (isActive) {
+          setMembersLoading(false);
+        }
+      }
+    };
+
+    fetchMembers();
+
+    return () => {
+      isActive = false;
+    };
+  }, [accessToken]);
+
+  // Mengambil daftar Paket.
+  useEffect(() => {
+    if (!accessToken) return;
+
+    let isActive = true;
+
+    const fetchPackages = async () => {
+      setPackagesLoading(true);
+      setPackagesError('');
+
+      try {
+        const data = await getPackages(accessToken);
+
+        if (isActive) {
+          setPackages(data);
+        }
+      } catch (error) {
+        if (isActive) {
+          setPackages([]);
+          setPackagesError(
+            error.message || 'Gagal mengambil daftar paket.'
+          );
+        }
+      } finally {
+        if (isActive) {
+          setPackagesLoading(false);
+        }
+      }
+    };
+
+    fetchPackages();
+
+    return () => {
+      isActive = false;
+    };
+  }, [accessToken]);
+
+  // Mengambil detail Member saat membuka halaman detail atau edit.
+  useEffect(() => {
+    if (
+      !accessToken ||
+      !routeMemberId ||
+      (!isMemberDetailRoute && !isMemberEditRoute) ||
+      selectedMemberHasDetail
+    ) {
+      return;
+    }
+
+    let isActive = true;
+
+    const fetchMemberDetail = async () => {
+      if (isMemberEditRoute) {
+        setFormDetailLoading(true);
+        setFormDetailError('');
+      } else {
+        setDetailLoading(true);
+        setDetailError('');
+      }
+
+      try {
+        const detail = await getMemberById(
+          routeMemberId,
+          accessToken
+        );
+
+        if (isActive) {
+          setSelectedMember(detail);
+        }
+      } catch (error) {
+        if (isActive) {
+          if (isMemberEditRoute) {
+            setFormDetailError(
+              error.message || 'Gagal mengambil data Member untuk diedit.'
+            );
+          } else {
+            setDetailError(
+              error.message || 'Gagal mengambil detail Member.'
+            );
+          }
+        }
+      } finally {
+        if (isActive) {
+          setFormDetailLoading(false);
+          setDetailLoading(false);
+        }
+      }
+    };
+
+    fetchMemberDetail();
+
+    return () => {
+      isActive = false;
+    };
+  }, [
+    accessToken,
+    routeMemberId,
+    isMemberDetailRoute,
+    isMemberEditRoute,
+    selectedMemberHasDetail,
+  ]);
 
   // Navigasi berdasarkan URL.
   const navigateTo = (path) => {
@@ -78,7 +230,7 @@ function App() {
     });
   };
 
-  // Menghubungkan navigasi lama dengan URL React Router.
+  // Menghubungkan navigasi Sidebar dan Topbar dengan URL.
   const handleNavigate = (screen) => {
     const routes = {
       dashboard: '/dashboard',
@@ -94,11 +246,10 @@ function App() {
 
     if (screen === 'member-detail') {
       if (selectedMember) {
-        navigateTo(
-          `/members/${encodeURIComponent(
-            selectedMember.idMembership ?? selectedMember.id
-          )}`
-        );
+        const memberId =
+          selectedMember.idMembership ?? selectedMember.id;
+
+        navigateTo(`/members/${encodeURIComponent(memberId)}`);
       } else {
         navigateTo('/members');
       }
@@ -108,11 +259,10 @@ function App() {
 
     if (screen === 'member-form') {
       if (selectedMember) {
-        navigateTo(
-          `/members/${encodeURIComponent(
-            selectedMember.idMembership ?? selectedMember.id
-          )}/edit`
-        );
+        const memberId =
+          selectedMember.idMembership ?? selectedMember.id;
+
+        navigateTo(`/members/${encodeURIComponent(memberId)}/edit`);
       } else {
         navigateTo('/members/new');
       }
@@ -126,66 +276,88 @@ function App() {
   // Memilih Member dari daftar.
   const handleSelectMember = (member) => {
     setSelectedMember(member);
+    setDetailError('');
 
     const memberId = member.idMembership ?? member.id;
 
     navigateTo(`/members/${encodeURIComponent(memberId)}`);
   };
 
-  // Membuka form edit dengan data Member terpilih.
+  // Membuka form edit.
   const handleEditMember = (member) => {
     setSelectedMember(member);
+    setFormDetailError('');
+    setMemberSaveError('');
 
     const memberId = member.idMembership ?? member.id;
 
     navigateTo(`/members/${encodeURIComponent(memberId)}/edit`);
   };
 
-  // Membuka form tambah Member baru.
+  // Membuka form tambah.
   const handleAddMember = () => {
     setSelectedMember(null);
+    setMemberSaveError('');
     navigateTo('/members/new');
   };
 
-  // Menangani penyimpanan tambah dan edit Member.
-  const handleSaveMember = (payload) => {
-    const existingMember = members.find(
-      (member) => member.id === payload.id
-    );
-
-    const isEditing = Boolean(existingMember);
-
-    const memberId = isEditing
-      ? existingMember.id
-      : getNextMemberId(members);
-
-    const savedMember = normalizeMemberData(
-      payload,
-      existingMember,
-      memberId
-    );
-
-    if (isEditing) {
-      setMembers((currentMembers) =>
-        currentMembers.map((member) =>
-          member.id === memberId ? savedMember : member
-        )
+  // POST atau PATCH Member.
+  const handleSaveMember = async (payload) => {
+    if (!accessToken) {
+      setMemberSaveError(
+        'Access token belum tersedia. Silakan login terlebih dahulu.'
       );
-    } else {
-      setMembers((currentMembers) => [
-        savedMember,
-        ...currentMembers,
-      ]);
+      return;
     }
 
-    setSelectedMember(savedMember);
+    setMemberSaving(true);
+    setMemberSaveError('');
 
-    const savedMemberId =
-      savedMember.idMembership ?? savedMember.id;
+    try {
+      if (payload.idMembership) {
+        // PATCH: Memperbarui Member.
+        const apiPayload = mapMemberUpdatePayload(payload);
 
-    navigateTo(
-      `/members/${encodeURIComponent(savedMemberId)}`
-    );
+        await updateMember(
+          payload.idMembership,
+          apiPayload,
+          accessToken
+        );
+      } else {
+        // POST: Menambahkan Member baru.
+        const apiPayload = mapMemberCreatePayload(payload);
+
+        await createMember(apiPayload, accessToken);
+      }
+    } catch (error) {
+      setMemberSaveError(
+        error.message || 'Gagal menyimpan data Member.'
+      );
+      setMemberSaving(false);
+      return;
+    }
+
+    setMemberSaving(false);
+    setSelectedMember(null);
+    setMemberSaveError('');
+
+    // Kembali ke daftar setelah backend mengonfirmasi penyimpanan.
+    navigateTo('/members');
+
+    // Mengambil ulang daftar agar data mengikuti database.
+    setMembersLoading(true);
+    setMembersError('');
+
+    try {
+      const updatedMembers = await getMembers(accessToken);
+      setMembers(updatedMembers);
+    } catch (error) {
+      setMembersError(
+        `Data berhasil disimpan, tetapi daftar Member gagal diperbarui: ${error.message}`
+      );
+    } finally {
+      setMembersLoading(false);
+    }
   };
 
   // Membatalkan form tambah atau edit.
@@ -224,7 +396,18 @@ function App() {
   return (
     <AppRoutes
       members={members}
+      membersLoading={membersLoading}
+      membersError={membersError}
+      packages={packages}
+      packagesLoading={packagesLoading}
+      packagesError={packagesError}
       selectedMember={selectedMember}
+      detailLoading={detailLoading}
+      detailError={detailError}
+      formDetailLoading={formDetailLoading}
+      formDetailError={formDetailError}
+      memberSaving={memberSaving}
+      memberSaveError={memberSaveError}
       onNavigate={handleNavigate}
       onSelectMember={handleSelectMember}
       onAddMember={handleAddMember}

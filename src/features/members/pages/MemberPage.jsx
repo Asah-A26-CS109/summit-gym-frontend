@@ -1,7 +1,5 @@
 
 import { useMemo, useState } from 'react';
-import { INITIAL_MEMBERS } from '../data/memberData';
-
 import {
   Search,
   Plus,
@@ -29,11 +27,10 @@ const PACKAGE_OPTIONS = [
   'Gym + Treadmill',
 ];
 
-const RISK_OPTIONS = [
-  'Rendah',
-  'Sedang',
-  'Tinggi',
-];
+// Menyamakan format nama paket untuk proses filter.
+function normalizePackageName(name = '') {
+  return String(name).replace(/\s+/g, '').toLowerCase();
+}
 
 function getInitials(name = '') {
   return name
@@ -133,7 +130,9 @@ function PackageBadge({ paket = '-' }) {
 }
 
 function MemberPage({
-  members = INITIAL_MEMBERS,
+  members = [],
+  isLoading = false,
+  error = '',
   onSelectMember = () => {},
   onAddMember = () => {},
   onEditMember = () => {},
@@ -141,7 +140,6 @@ function MemberPage({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('Semua');
   const [packageFilter, setPackageFilter] = useState('Semua');
-  const [riskFilter, setRiskFilter] = useState('Semua');
   const [currentPage, setCurrentPage] = useState(1);
 
   const pageSize = 8;
@@ -150,11 +148,10 @@ function MemberPage({
     setSearch('');
     setStatusFilter('Semua');
     setPackageFilter('Semua');
-    setRiskFilter('Semua');
     setCurrentPage(1);
   };
 
-  // Search dan filter Member
+  // Search dan filter Member.
   const filteredMembers = useMemo(() => {
     return members.filter((member) => {
       const query = search.trim().toLowerCase();
@@ -186,23 +183,17 @@ function MemberPage({
 
       if (
         packageFilter !== 'Semua' &&
-        member.paket !== packageFilter
-      ) {
-        return false;
-      }
-
-      if (
-        riskFilter !== 'Semua' &&
-        member.risikoAI !== riskFilter
+        normalizePackageName(member.paket) !==
+          normalizePackageName(packageFilter)
       ) {
         return false;
       }
 
       return true;
     });
-  }, [members, search, statusFilter, packageFilter, riskFilter]);
+  }, [members, search, statusFilter, packageFilter]);
 
-  // Pagination
+  // Pagination.
   const totalPages = Math.max(
     1,
     Math.ceil(filteredMembers.length / pageSize)
@@ -215,7 +206,7 @@ function MemberPage({
     safePage * pageSize
   );
 
-  // Jumlah masing-masing status
+  // Jumlah masing-masing status.
   const statusTabs = [
     {
       id: 'Semua',
@@ -291,7 +282,7 @@ function MemberPage({
       </div>
 
       {/* Search and Filters */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-2 gap-2">
         <div className="relative col-span-2 sm:col-span-1 min-w-0">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
 
@@ -338,29 +329,35 @@ function MemberPage({
             </option>
           ))}
         </select>
-
-        <select
-          value={riskFilter}
-          onChange={(event) => {
-            setRiskFilter(event.target.value);
-            setCurrentPage(1);
-          }}
-          className="w-full min-w-0 px-2.5 sm:px-3 py-2.5 text-[12.5px] sm:text-[13px] bg-white border border-slate-200 rounded-lg text-slate-700"
-          aria-label="Filter risiko AI"
-        >
-          <option value="Semua">Semua Risiko AI</option>
-
-          {RISK_OPTIONS.map((risk) => (
-            <option key={risk} value={risk}>
-              Risiko {risk}
-            </option>
-          ))}
-        </select>
       </div>
 
       {/* Member List Container */}
       <div className="bg-white rounded-xl border border-slate-200/80 overflow-hidden min-w-0">
-        {filteredMembers.length === 0 ? (
+        {isLoading ? (
+          <div
+            role="status"
+            className="p-10 sm:p-14 text-center space-y-3"
+          >
+            <div className="mx-auto h-7 w-7 rounded-full border-2 border-slate-200 border-t-zinc-900 animate-spin" />
+
+            <p className="text-[13px] text-slate-500">
+              Memuat data member...
+            </p>
+          </div>
+        ) : error ? (
+          <div
+            role="alert"
+            className="p-8 sm:p-12 text-center space-y-2"
+          >
+            <h3 className="text-[15px] font-semibold text-rose-700">
+              Gagal Memuat Data Member
+            </h3>
+
+            <p className="text-[13px] text-slate-500">
+              {error}
+            </p>
+          </div>
+        ) : filteredMembers.length === 0 ? (
           /* Empty State */
           <div className="p-8 sm:p-12 text-center max-w-sm mx-auto space-y-2.5">
             <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
@@ -409,7 +406,9 @@ function MemberPage({
                         </p>
 
                         <p className="text-[11.5px] text-slate-400 mt-0.5">
-                          {member.id} · {member.gender}
+                          {member.gender
+                            ? `${member.id} · ${member.gender}`
+                            : member.id}
                         </p>
                       </div>
                     </button>
@@ -510,7 +509,9 @@ function MemberPage({
                             </div>
 
                             <div className="text-[12px] text-slate-400">
-                              {member.id} · {member.gender}
+                              {member.gender
+                                ? `${member.id} · ${member.gender}`
+                                : member.id}
                             </div>
                           </div>
                         </div>
