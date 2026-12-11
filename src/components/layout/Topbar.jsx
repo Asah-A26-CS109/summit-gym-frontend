@@ -21,6 +21,8 @@ export const Topbar = ({
   products,
   onSelectMemberDetail,
   onResetDemoData,
+  user,
+  onLogout,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -108,23 +110,23 @@ export const Topbar = ({
 
   const matchedMembers = searchQuery.trim()
     ? members
-        .filter(
-          (m) =>
-            m.nama.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            m.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            m.telepon.includes(searchQuery)
-        )
-        .slice(0, 4)
+      .filter(
+        (m) =>
+          m.nama.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          m.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          m.telepon.includes(searchQuery)
+      )
+      .slice(0, 4)
     : [];
 
   const matchedProducts = searchQuery.trim()
     ? products
-        .filter(
-          (p) =>
-            p.namaProduk.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            p.idProduk.toLowerCase().includes(searchQuery.toLowerCase())
-        )
-        .slice(0, 3)
+      .filter(
+        (p) =>
+          p.namaProduk.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          p.idProduk.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+      .slice(0, 3)
     : [];
 
   return (
@@ -160,11 +162,10 @@ export const Topbar = ({
                   </button>
                 ) : (
                   <span
-                    className={`truncate ${
-                      isLast
-                        ? 'font-semibold text-zinc-900'
-                        : 'text-zinc-500 font-medium'
-                    }`}
+                    className={`truncate ${isLast
+                      ? 'font-semibold text-zinc-900'
+                      : 'text-zinc-500 font-medium'
+                      }`}
                   >
                     {crumb.label}
                   </span>
@@ -221,7 +222,7 @@ export const Topbar = ({
               </div>
 
               {matchedMembers.length === 0 &&
-              matchedProducts.length === 0 ? (
+                matchedProducts.length === 0 ? (
                 <div className="px-3 py-4 text-center text-[13px] text-slate-500">
                   Tidak ditemukan data untuk &ldquo;{searchQuery}&rdquo;
                 </div>
@@ -392,15 +393,15 @@ export const Topbar = ({
             className="flex items-center gap-2.5 pl-2 pr-2.5 py-1.5 rounded-lg hover:bg-slate-100 border border-slate-200/80 transition-colors"
           >
             <div className="w-7 h-7 rounded-full bg-[#18181B] text-[#FDD103] text-[12px] font-semibold flex items-center justify-center">
-              AP
+              {user?.initials || 'AD'}
             </div>
 
             <div className="hidden sm:block text-left">
               <div className="text-[12.5px] font-semibold text-slate-800 leading-none">
-                Ardiansyah P.
+                {user?.name || 'Administrator'}
               </div>
               <div className="text-[11px] text-slate-500 mt-0.5 leading-none">
-                Administrator
+                {user?.role || 'Administrator'}
               </div>
             </div>
           </button>
@@ -408,11 +409,11 @@ export const Topbar = ({
           {profileOpen && (
             <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl border border-slate-200 shadow-lg py-1.5 z-40">
               <div className="px-3.5 py-2 border-b border-slate-100">
-                <div className="text-[13px] font-semibold text-slate-900">
-                  Ardiansyah Putra
+                <div className="text-[13px] font-semibold text-slate-900 truncate">
+                  {user?.name || 'Administrator'}
                 </div>
-                <div className="text-[11.5px] text-slate-500">
-                  admin@summitgym.id
+                <div className="text-[11.5px] text-slate-500 truncate">
+                  {user?.email || 'admin@summitgym.id'}
                 </div>
               </div>
 
@@ -431,13 +432,13 @@ export const Topbar = ({
               <button
                 type="button"
                 onClick={() => {
-                  onNavigate('login');
                   setProfileOpen(false);
+                  onLogout?.();
                 }}
                 className="w-full px-3.5 py-2 text-left text-[13px] text-rose-600 hover:bg-rose-50/60 flex items-center gap-2.5 border-t border-slate-100 mt-1"
               >
                 <LogOut className="w-4 h-4 text-rose-500" />
-                <span>Keluar (Layar Login)</span>
+                <span>Keluar</span>
               </button>
             </div>
           )}

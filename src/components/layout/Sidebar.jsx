@@ -21,6 +21,8 @@ export const Sidebar = ({
   onCloseMobile,
   attentionCount,
   activeVisitorsCount,
+  user,
+  onLogout,
 }) => {
   const coreNavItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -103,11 +105,10 @@ export const Sidebar = ({
                 key={item.id}
                 type="button"
                 onClick={() => handleSelect(item.id)}
-                className={`relative w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13.5px] font-medium transition-all ${
-                  active
-                    ? 'bg-zinc-800/90 text-white font-semibold'
-                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50'
-                }`}
+                className={`relative w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13.5px] font-medium transition-all ${active
+                  ? 'bg-zinc-800/90 text-white font-semibold'
+                  : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50'
+                  }`}
               >
                 {active && (
                   <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#FDD103]" />
@@ -115,20 +116,18 @@ export const Sidebar = ({
 
                 <div className="flex items-center gap-3">
                   <Icon
-                    className={`w-[18px] h-[18px] shrink-0 ${
-                      active ? 'text-[#FDD103]' : 'text-zinc-400'
-                    }`}
+                    className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#FDD103]' : 'text-zinc-400'
+                      }`}
                   />
                   <span>{item.label}</span>
                 </div>
 
                 {item.badge !== undefined && (
                   <span
-                    className={`px-1.5 py-0.5 text-[11px] font-semibold rounded-md ${
-                      item.badgeVariant === 'amber'
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                        : 'bg-zinc-800 text-zinc-200 border border-zinc-700'
-                    }`}
+                    className={`px-1.5 py-0.5 text-[11px] font-semibold rounded-md ${item.badgeVariant === 'amber'
+                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                      : 'bg-zinc-800 text-zinc-200 border border-zinc-700'
+                      }`}
                   >
                     {item.badge}
                   </span>
@@ -143,11 +142,10 @@ export const Sidebar = ({
           <button
             type="button"
             onClick={() => handleSelect('analitik')}
-            className={`relative w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13.5px] font-medium transition-all ${
-              currentScreen === 'analitik'
-                ? 'bg-zinc-800/90 text-white font-semibold'
-                : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50'
-            }`}
+            className={`relative w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13.5px] font-medium transition-all ${currentScreen === 'analitik'
+              ? 'bg-zinc-800/90 text-white font-semibold'
+              : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50'
+              }`}
           >
             {currentScreen === 'analitik' && (
               <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#FDD103]" />
@@ -155,11 +153,10 @@ export const Sidebar = ({
 
             <div className="flex items-center gap-3">
               <BarChart3
-                className={`w-[18px] h-[18px] shrink-0 ${
-                  currentScreen === 'analitik'
-                    ? 'text-[#FDD103]'
-                    : 'text-zinc-400'
-                }`}
+                className={`w-[18px] h-[18px] shrink-0 ${currentScreen === 'analitik'
+                  ? 'text-[#FDD103]'
+                  : 'text-zinc-400'
+                  }`}
               />
               <span>Analitik</span>
             </div>
@@ -170,11 +167,10 @@ export const Sidebar = ({
           <button
             type="button"
             onClick={() => handleSelect('pengaturan')}
-            className={`relative w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13.5px] font-medium transition-all ${
-              currentScreen === 'pengaturan'
-                ? 'bg-zinc-800/90 text-white font-semibold'
-                : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50'
-            }`}
+            className={`relative w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13.5px] font-medium transition-all ${currentScreen === 'pengaturan'
+              ? 'bg-zinc-800/90 text-white font-semibold'
+              : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50'
+              }`}
           >
             {currentScreen === 'pengaturan' && (
               <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#FDD103]" />
@@ -182,11 +178,10 @@ export const Sidebar = ({
 
             <div className="flex items-center gap-3">
               <Settings
-                className={`w-[18px] h-[18px] shrink-0 ${
-                  currentScreen === 'pengaturan'
-                    ? 'text-[#FDD103]'
-                    : 'text-zinc-400'
-                }`}
+                className={`w-[18px] h-[18px] shrink-0 ${currentScreen === 'pengaturan'
+                  ? 'text-[#FDD103]'
+                  : 'text-zinc-400'
+                  }`}
               />
               <span>Pengaturan</span>
             </div>
@@ -199,23 +194,27 @@ export const Sidebar = ({
         <div className="flex items-center justify-between gap-2.5 p-2 rounded-lg bg-zinc-900 border border-zinc-800">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-[#FDD103] font-semibold text-[12px] shrink-0">
-              AP
+              {user?.initials || 'AD'}
             </div>
 
             <div className="min-w-0">
               <div className="text-[13px] font-medium text-white truncate">
-                Ardiansyah Putra
+                {user?.name || 'Administrator'}
               </div>
               <div className="text-[11px] text-zinc-400 truncate">
-                Administrator
+                {user?.role || 'Administrator'}
               </div>
             </div>
           </div>
 
           <button
             type="button"
-            onClick={() => handleSelect('login')}
-            title="Keluar ke Halaman Login"
+            onClick={() => {
+              onCloseMobile();
+              onLogout?.();
+            }}
+            title="Keluar"
+            aria-label="Keluar"
             className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors shrink-0"
           >
             <LogOut className="w-4 h-4" />

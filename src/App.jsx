@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import AppRoutes from './routes/AppRoutes';
+import { useAuth } from './features/authentication/hooks/useAuth';
 
 import {
   getMembers,
@@ -19,11 +20,13 @@ import {
 } from './features/members/utils/memberMapper';
 
 function App({ accessToken: propAccessToken = null }) {
-  const accessToken =
-    propAccessToken ??
-    (import.meta.env.DEV
-      ? sessionStorage.getItem('access_token')
-      : null);
+  const {
+    accessToken: authAccessToken,
+    user,
+    logout,
+  } = useAuth();
+
+  const accessToken = propAccessToken ?? authAccessToken;
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -63,8 +66,8 @@ function App({ accessToken: propAccessToken = null }) {
     location.pathname === '/members/new'
       ? null
       : location.pathname.match(
-          /^\/members\/([^/]+)(?:\/edit)?$/
-        );
+        /^\/members\/([^/]+)(?:\/edit)?$/
+      );
 
   const routeMemberId = routeMemberMatch
     ? decodeURIComponent(routeMemberMatch[1])
@@ -393,8 +396,21 @@ function App({ accessToken: propAccessToken = null }) {
     navigateTo('/dashboard');
   };
 
+  // Keluar dari sesi aktif.
+  const handleLogout = async () => {
+    await logout();
+    setMembers([]);
+    setPackages([]);
+    setSelectedMember(null);
+    setMembersError('');
+    setPackagesError('');
+    navigate('/login', { replace: true });
+  };
+
   return (
     <AppRoutes
+      isAuthenticated={Boolean(accessToken)}
+      user={user}
       members={members}
       membersLoading={membersLoading}
       membersError={membersError}
@@ -416,6 +432,7 @@ function App({ accessToken: propAccessToken = null }) {
       onCancelMemberForm={handleCancelMemberForm}
       onResetDemoData={handleResetDemoData}
       onSelectMemberDetail={handleSelectMemberDetail}
+      onLogout={handleLogout}
     />
   );
 }

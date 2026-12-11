@@ -11,6 +11,7 @@ import AppLayout from '../components/layout/AppLayout';
 import PlaceholderPage from '../components/ui/PlaceholderPage';
 
 import DashboardPage from '../features/dashboard/pages/DashboardPage';
+import LoginPage from '../features/authentication/pages/LoginPage';
 import MemberPage from '../features/members/pages/MemberPage';
 import MemberDetailPage from '../features/members/pages/MemberDetailPage';
 import MemberFormPage from '../features/members/pages/MemberFormPage';
@@ -174,11 +175,11 @@ function MemberFormRoute({
   // Route dengan ID digunakan untuk edit Member.
   const member = id
     ? (
-        (selectedMember && matchesMemberId(selectedMember, id)
-          ? selectedMember
-          : null) ||
-        members.find((item) => matchesMemberId(item, id))
-      )
+      (selectedMember && matchesMemberId(selectedMember, id)
+        ? selectedMember
+        : null) ||
+      members.find((item) => matchesMemberId(item, id))
+    )
     : null;
 
   if (
@@ -224,7 +225,34 @@ function MemberFormRoute({
   );
 }
 
+function ProtectedRoute({ isAuthenticated, children }) {
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: location }}
+      />
+    );
+  }
+
+  return children;
+}
+
+function PublicOnlyRoute({ isAuthenticated, children }) {
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+}
+
 function AppRoutes({
+  isAuthenticated = false,
+  user = null,
+
   members = [],
   membersLoading = false,
   membersError = '',
@@ -252,6 +280,7 @@ function AppRoutes({
   onCancelMemberForm,
   onResetDemoData,
   onSelectMemberDetail,
+  onLogout,
 }) {
   const location = useLocation();
 
@@ -262,22 +291,22 @@ function AppRoutes({
     location.pathname === '/members/new'
       ? null
       : location.pathname.match(
-          /^\/members\/([^/]+)(?:\/edit)?$/
-        );
+        /^\/members\/([^/]+)(?:\/edit)?$/
+      );
 
   const routeMemberId = routeMatch?.[1] || null;
 
   // Member aktif untuk ditampilkan di Topbar.
   const activeMember = routeMemberId
     ? (
-        (selectedMember &&
+      (selectedMember &&
         matchesMemberId(selectedMember, routeMemberId)
-          ? selectedMember
-          : null) ||
-        members.find((item) =>
-          matchesMemberId(item, routeMemberId)
-        )
+        ? selectedMember
+        : null) ||
+      members.find((item) =>
+        matchesMemberId(item, routeMemberId)
       )
+    )
     : null;
 
   const isEditingMember =
@@ -286,18 +315,32 @@ function AppRoutes({
 
   return (
     <Routes>
+      {/* Login (Full-Screen) */}
+      <Route
+        path="/login"
+        element={
+          <PublicOnlyRoute isAuthenticated={isAuthenticated}>
+            <LoginPage />
+          </PublicOnlyRoute>
+        }
+      />
+
       <Route
         element={
-          <AppLayout
-            currentScreen={currentScreen}
-            selectedMember={activeMember}
-            isEditingMember={isEditingMember}
-            onNavigate={onNavigate}
-            members={members}
-            products={[]}
-            onSelectMemberDetail={onSelectMemberDetail}
-            onResetDemoData={onResetDemoData}
-          />
+          <ProtectedRoute isAuthenticated={isAuthenticated}>
+            <AppLayout
+              currentScreen={currentScreen}
+              selectedMember={activeMember}
+              isEditingMember={isEditingMember}
+              onNavigate={onNavigate}
+              members={members}
+              products={[]}
+              onSelectMemberDetail={onSelectMemberDetail}
+              onResetDemoData={onResetDemoData}
+              user={user}
+              onLogout={onLogout}
+            />
+          </ProtectedRoute>
         }
       >
         {/* Redirect halaman utama */}
@@ -444,20 +487,15 @@ function AppRoutes({
           }
         />
 
-        <Route
-          path="login"
-          element={
-            <PlaceholderPage
-              title="Login"
-              onBack={() => onNavigate('dashboard')}
-            />
-          }
-        />
-
         {/* URL tidak dikenal */}
         <Route
           path="*"
-          element={<Navigate to="/dashboard" replace />}
+          element={
+            <Navigate
+              to={isAuthenticated ? '/dashboard' : '/login'}
+              replace
+            />
+          }
         />
       </Route>
     </Routes>
