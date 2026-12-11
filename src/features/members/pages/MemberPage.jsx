@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Search,
   Plus,
@@ -23,14 +23,9 @@ const STATUS_OPTIONS = [
 ];
 
 const PACKAGE_OPTIONS = [
-  'Gym',
-  'Gym + Treadmill',
+  { value: 'Gym', label: 'Gym' },
+  { value: 'Gym+Treadmill', label: 'Gym + Treadmill' },
 ];
-
-// Menyamakan format nama paket untuk proses filter.
-function normalizePackageName(name = '') {
-  return String(name).replace(/\s+/g, '').toLowerCase();
-}
 
 function getInitials(name = '') {
   return name
@@ -133,94 +128,93 @@ function MemberPage({
   members = [],
   isLoading = false,
   error = '',
+
+  pagination = {
+    page: 1,
+    limit: 8,
+    total_data: 0,
+    total_pages: 1,
+  },
+
+  query = {
+    page: 1,
+    nama: '',
+    status: '',
+    paket: '',
+  },
+
+  onQueryChange = () => {},
   onSelectMember = () => {},
   onAddMember = () => {},
   onEditMember = () => {},
 }) {
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('Semua');
-  const [packageFilter, setPackageFilter] = useState('Semua');
-  const [currentPage, setCurrentPage] = useState(1);
+  // Input pencarian lokal sebelum dikirim ke backend.
+const [searchInput, setSearchInput] = useState(query.nama || '');
 
-  const pageSize = 8;
+// Debounce pencarian agar tidak request setiap ketikan.
+useEffect(() => {
+  const timeoutId = setTimeout(() => {
+    const nextNama = searchInput.trim();
+
+    if (nextNama !== (query.nama || '')) {
+      onQueryChange({
+        page: 1,
+        nama: nextNama,
+      });
+    }
+  }, 350);
+
+  return () => clearTimeout(timeoutId);
+}, [searchInput, query.nama, onQueryChange]);
+
+// Metadata pagination dari backend.
+const pageSize = Number(pagination.limit) || 8;
+
+const totalData = Number(pagination.total_data) || 0;
+
+const totalPages = Math.max(
+  1,
+  Number(pagination.total_pages) || 1
+);
+
+const safePage = Math.min(
+  Math.max(
+    1,
+    Number(pagination.page) || Number(query.page) || 1
+  ),
+  totalPages
+);
+
+const startItem =
+  totalData > 0 ? (safePage - 1) * pageSize + 1 : 0;
+
+const endItem = Math.min(
+  safePage * pageSize,
+  totalData
+);
 
   const resetFilters = () => {
-    setSearch('');
-    setStatusFilter('Semua');
-    setPackageFilter('Semua');
-    setCurrentPage(1);
-  };
+  setSearchInput('');
 
-  // Search dan filter Member.
-  const filteredMembers = useMemo(() => {
-    return members.filter((member) => {
-      const query = search.trim().toLowerCase();
+  onQueryChange({
+    page: 1,
+    nama: '',
+    status: '',
+    paket: '',
+  });
+};
 
-      if (query) {
-        const matchesName = (member.nama || '')
-          .toLowerCase()
-          .includes(query);
-
-        const matchesId = (member.id || '')
-          .toLowerCase()
-          .includes(query);
-
-        const matchesPhone = String(member.telepon || '')
-          .toLowerCase()
-          .includes(query);
-
-        if (!matchesName && !matchesId && !matchesPhone) {
-          return false;
-        }
-      }
-
-      if (
-        statusFilter !== 'Semua' &&
-        member.status !== statusFilter
-      ) {
-        return false;
-      }
-
-      if (
-        packageFilter !== 'Semua' &&
-        normalizePackageName(member.paket) !==
-          normalizePackageName(packageFilter)
-      ) {
-        return false;
-      }
-
-      return true;
-    });
-  }, [members, search, statusFilter, packageFilter]);
-
-  // Pagination.
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredMembers.length / pageSize)
-  );
-
-  const safePage = Math.min(currentPage, totalPages);
-
-  const paginatedMembers = filteredMembers.slice(
-    (safePage - 1) * pageSize,
-    safePage * pageSize
-  );
-
-  // Jumlah masing-masing status.
-  const statusTabs = [
-    {
-      id: 'Semua',
-      label: 'Semua',
-      count: members.length,
-    },
-    ...STATUS_OPTIONS.map((status) => ({
-      id: status,
-      label: status,
-      count: members.filter(
-        (member) => member.status === status
-      ).length,
-    })),
-  ];
+  // Status tabs menggunakan filter dari backend.
+const statusTabs = [
+  {
+    id: '',
+    label: 'Semua',
+  },
+  ...STATUS_OPTIONS.map((status) => ({
+    id: status,
+    label: status,
+  })),
+];
 
   return (
     <div className="space-y-5 min-w-0 w-full">
@@ -247,89 +241,86 @@ function MemberPage({
       </div>
 
       {/* Status Tabs */}
-      <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
-        {statusTabs.map((tab) => {
-          const active = statusFilter === tab.id;
+<div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+  {statusTabs.map((tab) => {
+    const active = (query.status || '') === tab.id;
 
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setStatusFilter(tab.id);
-                setCurrentPage(1);
-              }}
-              className={`min-w-0 px-3 py-2 rounded-lg border text-[12.5px] sm:text-[13px] font-medium flex items-center justify-center gap-2 transition-all ${
-                active
-                  ? 'bg-white border-slate-300 text-slate-900 shadow-sm'
-                  : 'bg-slate-100 border-transparent text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              <span className="truncate">{tab.label}</span>
-
-              <span
-                className={`shrink-0 text-[11px] px-1.5 py-0.5 rounded-full ${
-                  active
-                    ? 'bg-slate-100 text-slate-800'
-                    : 'bg-white/70 text-slate-500'
-                }`}
-              >
-                {tab.count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+    return (
+      <button
+        key={tab.id}
+        type="button"
+        onClick={() =>
+          onQueryChange({
+            page: 1,
+            status: tab.id,
+          })
+        }
+        className={`min-w-0 px-3 py-2 rounded-lg border text-[12.5px] sm:text-[13px] font-medium flex items-center justify-center transition-all ${
+          active
+            ? 'bg-white border-slate-300 text-slate-900 shadow-sm'
+            : 'bg-slate-100 border-transparent text-slate-600 hover:bg-slate-200'
+        }`}
+      >
+        <span className="truncate">{tab.label}</span>
+      </button>
+    );
+  })}
+</div>
 
       {/* Search and Filters */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 gap-2">
-        <div className="relative col-span-2 sm:col-span-1 min-w-0">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+<div className="grid grid-cols-2 sm:grid-cols-2 gap-2">
+  <div className="relative col-span-2 sm:col-span-1 min-w-0">
+    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
 
-          <input
-            type="text"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setCurrentPage(1);
-            }}
-            placeholder="Cari nama, ID, telepon..."
-            className="w-full min-w-0 pl-9 pr-9 py-2.5 text-[13px] bg-white border border-zinc-200 rounded-lg text-zinc-800 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900"
-          />
+    <input
+      type="text"
+      value={searchInput}
+      onChange={(event) => setSearchInput(event.target.value)}
+      placeholder="Cari nama member..."
+      className="w-full min-w-0 pl-9 pr-9 py-2.5 text-[13px] bg-white border border-zinc-200 rounded-lg text-zinc-800 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900"
+    />
 
-          {search && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearch('');
-                setCurrentPage(1);
-              }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              aria-label="Hapus pencarian"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
+    {searchInput && (
+      <button
+        type="button"
+        onClick={() => {
+          setSearchInput('');
+          onQueryChange({
+            page: 1,
+            nama: '',
+          });
+        }}
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+        aria-label="Hapus pencarian"
+      >
+        <X className="w-3.5 h-3.5" />
+      </button>
+    )}
+  </div>
 
-        <select
-          value={packageFilter}
-          onChange={(event) => {
-            setPackageFilter(event.target.value);
-            setCurrentPage(1);
-          }}
-          className="w-full min-w-0 px-2.5 sm:px-3 py-2.5 text-[12.5px] sm:text-[13px] bg-white border border-slate-200 rounded-lg text-slate-700"
-          aria-label="Filter paket"
-        >
-          <option value="Semua">Semua Paket</option>
+  <select
+    value={query.paket || 'Semua'}
+    onChange={(event) =>
+      onQueryChange({
+        page: 1,
+        paket:
+          event.target.value === 'Semua'
+            ? ''
+            : event.target.value,
+      })
+    }
+    className="w-full min-w-0 px-2.5 sm:px-3 py-2.5 text-[12.5px] sm:text-[13px] bg-white border border-slate-200 rounded-lg text-slate-700"
+    aria-label="Filter paket"
+  >
+    <option value="Semua">Semua Paket</option>
 
-          {PACKAGE_OPTIONS.map((paket) => (
-            <option key={paket} value={paket}>
-              {paket}
-            </option>
-          ))}
-        </select>
-      </div>
+    {PACKAGE_OPTIONS.map((paket) => (
+  <option key={paket.value} value={paket.value}>
+    {paket.label}
+  </option>
+))}
+  </select>
+</div>
 
       {/* Member List Container */}
       <div className="bg-white rounded-xl border border-slate-200/80 overflow-hidden min-w-0">
@@ -357,7 +348,7 @@ function MemberPage({
               {error}
             </p>
           </div>
-        ) : filteredMembers.length === 0 ? (
+        ) : members.length === 0 ? (
           /* Empty State */
           <div className="p-8 sm:p-12 text-center max-w-sm mx-auto space-y-2.5">
             <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
@@ -384,7 +375,7 @@ function MemberPage({
           <>
             {/* MOBILE MEMBER CARDS */}
             <div className="xl:hidden divide-y divide-slate-100">
-              {paginatedMembers.map((member) => (
+              {members.map((member) => (
                 <div
                   key={member.id}
                   className="p-4 space-y-3 min-w-0"
@@ -490,7 +481,7 @@ function MemberPage({
                 </thead>
 
                 <tbody className="divide-y divide-slate-100 text-[13.5px]">
-                  {paginatedMembers.map((member) => (
+                  {members.map((member) => (
                     <tr
                       key={member.id}
                       onClick={() => onSelectMember(member)}
@@ -580,48 +571,47 @@ function MemberPage({
             </div>
 
             {/* Pagination */}
-            <div className="px-4 sm:px-5 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-slate-500">
-              <span>
-                {filteredMembers.length > 0
-                  ? `${(safePage - 1) * pageSize + 1}–${Math.min(
-                      safePage * pageSize,
-                      filteredMembers.length
-                    )} dari ${filteredMembers.length} member`
-                  : '0 member'}
-              </span>
+<div className="px-4 sm:px-5 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-slate-500">
+  <span>
+    {totalData > 0
+      ? `${startItem}–${endItem} dari ${totalData} member`
+      : '0 member'}
+  </span>
 
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  disabled={safePage <= 1}
-                  onClick={() =>
-                    setCurrentPage((page) => Math.max(1, page - 1))
-                  }
-                  className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                  aria-label="Halaman sebelumnya"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
+  <div className="flex items-center gap-1">
+    <button
+      type="button"
+      disabled={safePage <= 1 || isLoading}
+      onClick={() =>
+        onQueryChange({
+          page: safePage - 1,
+        })
+      }
+      className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+      aria-label="Halaman sebelumnya"
+    >
+      <ChevronLeft className="w-4 h-4" />
+    </button>
 
-                <span className="px-2.5 font-medium text-slate-700">
-                  {safePage} / {totalPages}
-                </span>
+    <span className="px-2.5 font-medium text-slate-700">
+      {safePage} / {totalPages}
+    </span>
 
-                <button
-                  type="button"
-                  disabled={safePage >= totalPages}
-                  onClick={() =>
-                    setCurrentPage((page) =>
-                      Math.min(totalPages, page + 1)
-                    )
-                  }
-                  className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                  aria-label="Halaman berikutnya"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+    <button
+      type="button"
+      disabled={safePage >= totalPages || isLoading}
+      onClick={() =>
+        onQueryChange({
+          page: safePage + 1,
+        })
+      }
+      className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+      aria-label="Halaman berikutnya"
+    >
+      <ChevronRight className="w-4 h-4" />
+    </button>
+  </div>
+</div>
           </>
         )}
       </div>

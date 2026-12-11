@@ -21,7 +21,7 @@ export function mapMemberListItem(apiMember) {
     nama: apiMember.nama ?? '-',
     telepon: apiMember.no_telp ?? '',
     alamat: '',
-    gender: '',
+    gender: mapGender(apiMember.jenis_kelamin),
 
     paket: apiMember.nama_paket ?? '-',
     tanggalMulai: apiMember.tanggal_mulai ?? '',
@@ -110,12 +110,29 @@ export function mapMemberUpdatePayload(form) {
     no_telp: form.telepon.trim(),
     jenis_kelamin: form.gender,
     alamat_pengunjung: form.alamat.trim(),
-
-    id_riwayat_membership:
-      form.idRiwayatMembership ?? undefined,
-
-    id_paket: Number(form.idPaket),
     tanggal_mulai: form.tanggalMulai,
+  };
+}
+
+// Mapping response GET /members/:id/visits.
+export function mapMemberVisitListItem(item) {
+  return {
+    idKunjungan: item.id_kunjungan,
+    tanggalKunjungan: item.tanggal_kunjungan ?? '',
+    waktuCheckIn: item.waktu_check_in ?? '',
+    waktuCheckOut: item.waktu_check_out ?? '',
+    nomorLoker: item.nomor_loker ?? '-',
+  };
+}
+
+// Mapping response GET /members/:id/subscriptions.
+export function mapMemberSubscriptionListItem(item) {
+  return {
+    idRiwayat: item.id_riwayat,
+    paket: item.nama_paket ?? '-',
+    tanggalMulai: item.tanggal_mulai ?? '',
+    tanggalBerakhir: item.tanggal_akhir ?? '',
+    status: item.status_membership ?? 'Belum tersedia',
   };
 }
 

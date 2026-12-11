@@ -25,12 +25,13 @@ function getCurrentScreen(pathname) {
     return 'member';
   }
 
-  if (
-    pathname === '/members/new' ||
-    /^\/members\/[^/]+\/edit$/.test(pathname)
-  ) {
-    return 'member-form';
-  }
+ if (pathname === '/members/new') {
+  return 'member';
+}
+
+if (/^\/members\/[^/]+\/edit$/.test(pathname)) {
+  return 'member-form';
+}
 
   if (/^\/members\/[^/]+$/.test(pathname)) {
     return 'member-detail';
@@ -108,6 +109,18 @@ function MemberDetailRoute({
   error,
   onBack,
   onEdit,
+  memberVisits = [],
+  memberVisitsLoading = false,
+  memberVisitsError = '',
+  memberVisitsPagination = {},
+  memberVisitsPage = 1,
+  onMemberVisitsPageChange = () => {},
+  memberSubscriptions = [],
+  memberSubscriptionsLoading = false,
+  memberSubscriptionsError = '',
+  memberSubscriptionsPagination = {},
+  memberSubscriptionsPage = 1,
+  onMemberSubscriptionsPageChange = () => {},
 }) {
   const { id } = useParams();
 
@@ -144,12 +157,23 @@ function MemberDetailRoute({
   }
 
   return (
-    <MemberDetailPage
-      member={member}
-      attendance={[]}
-      onBack={onBack}
-      onEdit={onEdit}
-    />
+  <MemberDetailPage
+  member={member}
+  memberVisits={memberVisits}
+  memberVisitsLoading={memberVisitsLoading}
+  memberVisitsError={memberVisitsError}
+  memberVisitsPagination={memberVisitsPagination}
+  memberVisitsPage={memberVisitsPage}
+  onMemberVisitsPageChange={onMemberVisitsPageChange}
+  memberSubscriptions={memberSubscriptions}
+  memberSubscriptionsLoading={memberSubscriptionsLoading}
+  memberSubscriptionsError={memberSubscriptionsError}
+  memberSubscriptionsPagination={memberSubscriptionsPagination}
+  memberSubscriptionsPage={memberSubscriptionsPage}
+  onMemberSubscriptionsPageChange={onMemberSubscriptionsPageChange}
+  onBack={onBack}
+  onEdit={onEdit}
+/>
   );
 }
 
@@ -167,6 +191,7 @@ function MemberFormRoute({
   saveError,
   onSave,
   onCancel,
+  isModal = false,
 }) {
   const { id } = useParams();
 
@@ -220,6 +245,7 @@ function MemberFormRoute({
       saveError={saveError}
       onSave={onSave}
       onCancel={() => onCancel(member)}
+      isModal={isModal}
     />
   );
 }
@@ -229,11 +255,41 @@ function AppRoutes({
   membersLoading = false,
   membersError = '',
 
+  memberPagination = {
+    page: 1,
+    limit: 8,
+    total_data: 0,
+    total_pages: 1,
+  },
+  memberQuery = {
+    page: 1,
+    nama: '',
+    status: '',
+    paket: '',
+  },
+  onMemberQueryChange = () => {},
+
   packages = [],
   packagesLoading = false,
   packagesError = '',
 
-  selectedMember = null,
+    selectedMember = null,
+
+  // Riwayat Kunjungan.
+  memberVisits = [],
+  memberVisitsLoading = false,
+  memberVisitsError = '',
+  memberVisitsPagination = {},
+  memberVisitsPage = 1,
+  onMemberVisitsPageChange = () => {},
+
+  // Riwayat Membership.
+  memberSubscriptions = [],
+  memberSubscriptionsLoading = false,
+  memberSubscriptionsError = '',
+  memberSubscriptionsPagination = {},
+  memberSubscriptionsPage = 1,
+  onMemberSubscriptionsPageChange = () => {},
 
   detailLoading = false,
   detailError = '',
@@ -284,6 +340,37 @@ function AppRoutes({
     currentScreen === 'member-form' &&
     location.pathname.endsWith('/edit');
 
+  const renderMemberList = (showAddModal = false) => (
+  <>
+    <MemberPage
+      members={members}
+      isLoading={membersLoading}
+      error={membersError}
+      pagination={memberPagination}
+      query={memberQuery}
+      onQueryChange={onMemberQueryChange}
+      onSelectMember={onSelectMember}
+      onAddMember={onAddMember}
+      onEditMember={onEditMember}
+    />
+
+    {showAddModal && (
+      <MemberFormPage
+        key="new-member"
+        member={null}
+        packages={packages}
+        packagesLoading={packagesLoading}
+        packagesError={packagesError}
+        isSaving={memberSaving}
+        saveError={memberSaveError}
+        isModal
+        onSave={onSaveMember}
+        onCancel={() => onCancelMemberForm(null)}
+      />
+    )}
+  </>
+);
+
   return (
     <Routes>
       <Route
@@ -316,35 +403,15 @@ function AppRoutes({
 
         {/* Daftar Member */}
         <Route
-          path="members"
-          element={
-            <MemberPage
-              members={members}
-              isLoading={membersLoading}
-              error={membersError}
-              onSelectMember={onSelectMember}
-              onAddMember={onAddMember}
-              onEditMember={onEditMember}
-            />
-          }
-        />
+  path="members"
+  element={renderMemberList()}
+/>
 
         {/* Tambah Member */}
         <Route
-          path="members/new"
-          element={
-            <MemberFormRoute
-              members={members}
-              packages={packages}
-              packagesLoading={packagesLoading}
-              packagesError={packagesError}
-              isSaving={memberSaving}
-              saveError={memberSaveError}
-              onSave={onSaveMember}
-              onCancel={onCancelMemberForm}
-            />
-          }
-        />
+  path="members/new"
+  element={renderMemberList(true)}
+/>
 
         {/* Detail Member */}
         <Route
@@ -354,6 +421,18 @@ function AppRoutes({
               members={members}
               membersLoading={membersLoading}
               selectedMember={selectedMember}
+              memberVisits={memberVisits}
+              memberVisitsLoading={memberVisitsLoading}
+              memberVisitsError={memberVisitsError}
+              memberVisitsPagination={memberVisitsPagination}
+              memberVisitsPage={memberVisitsPage}
+              onMemberVisitsPageChange={onMemberVisitsPageChange}
+              memberSubscriptions={memberSubscriptions}
+              memberSubscriptionsLoading={memberSubscriptionsLoading}
+              memberSubscriptionsError={memberSubscriptionsError}
+              memberSubscriptionsPagination={memberSubscriptionsPagination}
+              memberSubscriptionsPage={memberSubscriptionsPage}
+              onMemberSubscriptionsPageChange={onMemberSubscriptionsPageChange}
               isLoading={detailLoading}
               error={detailError}
               onBack={() => onNavigate('member')}
@@ -363,25 +442,50 @@ function AppRoutes({
         />
 
         {/* Edit Member */}
-        <Route
-          path="members/:id/edit"
-          element={
-            <MemberFormRoute
-              members={members}
-              membersLoading={membersLoading}
-              selectedMember={selectedMember}
-              packages={packages}
-              packagesLoading={packagesLoading}
-              packagesError={packagesError}
-              detailLoading={formDetailLoading}
-              detailError={formDetailError}
-              isSaving={memberSaving}
-              saveError={memberSaveError}
-              onSave={onSaveMember}
-              onCancel={onCancelMemberForm}
-            />
-          }
-        />
+<Route
+  path="members/:id/edit"
+  element={
+    <>
+      <MemberDetailRoute
+        members={members}
+        membersLoading={membersLoading}
+        selectedMember={selectedMember}
+        memberVisits={memberVisits}
+        memberVisitsLoading={memberVisitsLoading}
+        memberVisitsError={memberVisitsError}
+        memberVisitsPagination={memberVisitsPagination}
+        memberVisitsPage={memberVisitsPage}
+        onMemberVisitsPageChange={onMemberVisitsPageChange}
+        memberSubscriptions={memberSubscriptions}
+        memberSubscriptionsLoading={memberSubscriptionsLoading}
+        memberSubscriptionsError={memberSubscriptionsError}
+        memberSubscriptionsPagination={memberSubscriptionsPagination}
+        memberSubscriptionsPage={memberSubscriptionsPage}
+        onMemberSubscriptionsPageChange={onMemberSubscriptionsPageChange}
+        isLoading={detailLoading}
+        error={detailError}
+        onBack={() => onNavigate('member')}
+        onEdit={onEditMember}
+      />
+
+      <MemberFormRoute
+        members={members}
+        membersLoading={membersLoading}
+        selectedMember={selectedMember}
+        packages={packages}
+        packagesLoading={packagesLoading}
+        packagesError={packagesError}
+        detailLoading={formDetailLoading}
+        detailError={formDetailError}
+        isSaving={memberSaving}
+        saveError={memberSaveError}
+        onSave={onSaveMember}
+        onCancel={onCancelMemberForm}
+        isModal
+      />
+    </>
+  }
+/>
 
         {/* Halaman lainnya */}
         <Route
