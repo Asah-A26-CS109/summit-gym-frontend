@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import AppRoutes from './routes/AppRoutes';
@@ -8,6 +8,8 @@ import { useAuth } from './features/authentication/hooks/useAuth';
 import {
   getMembers,
   getMemberById,
+  getMemberVisits,
+  getMemberSubscriptions,
   createMember,
   updateMember,
 } from './features/members/api/memberApi';
@@ -36,6 +38,22 @@ function App({ accessToken: propAccessToken = null }) {
   const [membersLoading, setMembersLoading] = useState(false);
   const [membersError, setMembersError] = useState('');
 
+  // Metadata pagination dari backend.
+const [memberPagination, setMemberPagination] = useState({
+  page: 1,
+  limit: 8,
+  total_data: 0,
+  total_pages: 1,
+});
+
+// Query pencarian dan filter Member.
+const [memberQuery, setMemberQuery] = useState({
+  page: 1,
+  nama: '',
+  status: '',
+  paket: '',
+});
+
   // State daftar Paket.
   const [packages, setPackages] = useState([]);
   const [packagesLoading, setPackagesLoading] = useState(false);
@@ -45,6 +63,29 @@ function App({ accessToken: propAccessToken = null }) {
   const [selectedMember, setSelectedMember] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
+  // State Riwayat Kunjungan.
+const [memberVisits, setMemberVisits] = useState([]);
+const [memberVisitsLoading, setMemberVisitsLoading] = useState(false);
+const [memberVisitsError, setMemberVisitsError] = useState('');
+const [memberVisitsPage, setMemberVisitsPage] = useState(1);
+const [memberVisitsPagination, setMemberVisitsPagination] = useState({
+  page: 1,
+  limit: 8,
+  total_data: 0,
+  total_pages: 1,
+});
+
+// State Riwayat Membership.
+const [memberSubscriptions, setMemberSubscriptions] = useState([]);
+const [memberSubscriptionsLoading, setMemberSubscriptionsLoading] = useState(false);
+const [memberSubscriptionsError, setMemberSubscriptionsError] = useState('');
+const [memberSubscriptionsPage, setMemberSubscriptionsPage] = useState(1);
+const [memberSubscriptionsPagination, setMemberSubscriptionsPagination] = useState({
+  page: 1,
+  limit: 8,
+  total_data: 0,
+  total_pages: 1,
+});
 
   // State saat mengambil detail untuk form edit.
   const [formDetailLoading, setFormDetailLoading] = useState(false);
@@ -85,42 +126,43 @@ function App({ accessToken: propAccessToken = null }) {
     selectedMemberMatchesRoute &&
     Array.isArray(selectedMember.riwayatMembership);
 
-  // Mengambil daftar Member.
-  useEffect(() => {
-    if (!accessToken) return;
+  // Mengambil daftar Member dengan pagination dan filter.
+useEffect(() => {
+  if (!accessToken) return;
 
-    let isActive = true;
+  let isActive = true;
 
-    const fetchMembers = async () => {
-      setMembersLoading(true);
-      setMembersError('');
+  const fetchMembers = async () => {
+    setMembersLoading(true);
+    setMembersError('');
 
-      try {
-        const data = await getMembers(accessToken);
+    try {
+      const result = await getMembers(accessToken, memberQuery);
 
-        if (isActive) {
-          setMembers(data);
-        }
-      } catch (error) {
-        if (isActive) {
-          setMembers([]);
-          setMembersError(
-            error.message || 'Gagal mengambil data Member.'
-          );
-        }
-      } finally {
-        if (isActive) {
-          setMembersLoading(false);
-        }
+      if (isActive) {
+        setMembers(result.members);
+        setMemberPagination(result.pagination);
       }
-    };
+    } catch (error) {
+      if (isActive) {
+        setMembers([]);
+        setMembersError(
+          error.message || 'Gagal mengambil data Member.'
+        );
+      }
+    } finally {
+      if (isActive) {
+        setMembersLoading(false);
+      }
+    }
+  };
 
-    fetchMembers();
+  fetchMembers();
 
-    return () => {
-      isActive = false;
-    };
-  }, [accessToken]);
+  return () => {
+    isActive = false;
+  };
+}, [accessToken, memberQuery]);
 
   // Mengambil daftar Paket.
   useEffect(() => {
@@ -133,7 +175,9 @@ function App({ accessToken: propAccessToken = null }) {
       setPackagesError('');
 
       try {
-        const data = await getPackages(accessToken);
+        const data = await getPackages(accessToken, {
+  satuan_durasi: 'Bulan',
+});
 
         if (isActive) {
           setPackages(data);
@@ -188,8 +232,31 @@ function App({ accessToken: propAccessToken = null }) {
         );
 
         if (isActive) {
-          setSelectedMember(detail);
-        }
+  setSelectedMember((current) => ({
+    ...current,
+    ...detail,
+
+    paket:
+      detail.paket && detail.paket !== '-'
+        ? detail.paket
+        : current?.paket || '-',
+
+    tanggalMulai:
+      detail.tanggalMulai ||
+      current?.tanggalMulai ||
+      '',
+
+    tanggalBerakhir:
+      detail.tanggalBerakhir ||
+      current?.tanggalBerakhir ||
+      '',
+
+    status:
+      detail.status && detail.status !== 'Belum tersedia'
+        ? detail.status
+        : current?.status || 'Belum tersedia',
+  }));
+}
       } catch (error) {
         if (isActive) {
           if (isMemberEditRoute) {
@@ -222,6 +289,122 @@ function App({ accessToken: propAccessToken = null }) {
     isMemberEditRoute,
     selectedMemberHasDetail,
   ]);
+
+  // Mengambil Riwayat Kunjungan Member.
+useEffect(() => {
+  if (
+    !accessToken ||
+    !routeMemberId ||
+    (!isMemberDetailRoute && !isMemberEditRoute)
+  ) {
+    return;
+  }
+
+  let isActive = true;
+
+  const fetchMemberVisits = async () => {
+    setMemberVisitsLoading(true);
+    setMemberVisitsError('');
+
+    try {
+      const result = await getMemberVisits(
+        routeMemberId,
+        accessToken,
+        memberVisitsPage
+      );
+
+      if (isActive) {
+        setMemberVisits(result.visits);
+        setMemberVisitsPagination(result.pagination);
+      }
+    } catch (error) {
+      if (isActive) {
+        setMemberVisits([]);
+        setMemberVisitsError(
+          error.message || 'Gagal mengambil riwayat kunjungan.'
+        );
+      }
+    } finally {
+      if (isActive) {
+        setMemberVisitsLoading(false);
+      }
+    }
+  };
+
+  fetchMemberVisits();
+
+  return () => {
+    isActive = false;
+  };
+}, [
+  accessToken,
+  routeMemberId,
+  isMemberDetailRoute,
+  isMemberEditRoute,
+  memberVisitsPage,
+]);
+
+// Mengambil Riwayat Membership Member.
+useEffect(() => {
+  if (
+    !accessToken ||
+    !routeMemberId ||
+    (!isMemberDetailRoute && !isMemberEditRoute)
+  ) {
+    return;
+  }
+
+  let isActive = true;
+
+  const fetchMemberSubscriptions = async () => {
+    setMemberSubscriptionsLoading(true);
+    setMemberSubscriptionsError('');
+
+    try {
+      const result = await getMemberSubscriptions(
+        routeMemberId,
+        accessToken,
+        memberSubscriptionsPage
+      );
+
+      if (isActive) {
+        setMemberSubscriptions(result.subscriptions);
+        setMemberSubscriptionsPagination(result.pagination);
+      }
+    } catch (error) {
+      if (isActive) {
+        setMemberSubscriptions([]);
+        setMemberSubscriptionsError(
+          error.message || 'Gagal mengambil riwayat membership.'
+        );
+      }
+    } finally {
+      if (isActive) {
+        setMemberSubscriptionsLoading(false);
+      }
+    }
+  };
+
+  fetchMemberSubscriptions();
+
+  return () => {
+    isActive = false;
+  };
+}, [
+  accessToken,
+  routeMemberId,
+  isMemberDetailRoute,
+  isMemberEditRoute,
+  memberSubscriptionsPage,
+]);
+
+  // Mengubah query pagination dan filter Member.
+  const handleMemberQueryChange = useCallback((changes) => {
+  setMemberQuery((current) => ({
+    ...current,
+    ...changes,
+  }));
+}, []);
 
   // Navigasi berdasarkan URL.
   const navigateTo = (path) => {
@@ -276,11 +459,37 @@ function App({ accessToken: propAccessToken = null }) {
     navigateTo(routes[screen] || '/dashboard');
   };
 
+// Reset data riwayat ketika memilih Member lain.
+const resetMemberHistory = () => {
+  setMemberVisitsPage(1);
+  setMemberSubscriptionsPage(1);
+
+  setMemberVisits([]);
+  setMemberSubscriptions([]);
+
+  setMemberVisitsPagination({
+    page: 1,
+    limit: 8,
+    total_data: 0,
+    total_pages: 1,
+  });
+
+  setMemberSubscriptionsPagination({
+    page: 1,
+    limit: 8,
+    total_data: 0,
+    total_pages: 1,
+  });
+
+  setMemberVisitsError('');
+  setMemberSubscriptionsError('');
+};
+
   // Memilih Member dari daftar.
   const handleSelectMember = (member) => {
     setSelectedMember(member);
     setDetailError('');
-
+    resetMemberHistory();
     const memberId = member.idMembership ?? member.id;
 
     navigateTo(`/members/${encodeURIComponent(memberId)}`);
@@ -291,7 +500,7 @@ function App({ accessToken: propAccessToken = null }) {
     setSelectedMember(member);
     setFormDetailError('');
     setMemberSaveError('');
-
+    resetMemberHistory();
     const memberId = member.idMembership ?? member.id;
 
     navigateTo(`/members/${encodeURIComponent(memberId)}/edit`);
@@ -305,64 +514,89 @@ function App({ accessToken: propAccessToken = null }) {
   };
 
   // POST atau PATCH Member.
-  const handleSaveMember = async (payload) => {
-    if (!accessToken) {
-      setMemberSaveError(
-        'Access token belum tersedia. Silakan login terlebih dahulu.'
+const handleSaveMember = async (payload) => {
+  if (!accessToken) {
+    setMemberSaveError(
+      'Access token belum tersedia. Silakan login terlebih dahulu.'
+    );
+    return;
+  }
+
+  const isEditing = Boolean(payload.idMembership);
+  const memberId = payload.idMembership;
+
+  setMemberSaving(true);
+  setMemberSaveError('');
+
+  try {
+    if (isEditing) {
+      // PATCH: Memperbarui Member.
+      const apiPayload = mapMemberUpdatePayload(payload);
+
+      await updateMember(
+        memberId,
+        apiPayload,
+        accessToken
       );
-      return;
+    } else {
+      // POST: Menambahkan Member baru.
+      const apiPayload = mapMemberCreatePayload(payload);
+
+      await createMember(apiPayload, accessToken);
     }
-
-    setMemberSaving(true);
-    setMemberSaveError('');
-
-    try {
-      if (payload.idMembership) {
-        // PATCH: Memperbarui Member.
-        const apiPayload = mapMemberUpdatePayload(payload);
-
-        await updateMember(
-          payload.idMembership,
-          apiPayload,
-          accessToken
-        );
-      } else {
-        // POST: Menambahkan Member baru.
-        const apiPayload = mapMemberCreatePayload(payload);
-
-        await createMember(apiPayload, accessToken);
-      }
-    } catch (error) {
-      setMemberSaveError(
-        error.message || 'Gagal menyimpan data Member.'
-      );
-      setMemberSaving(false);
-      return;
-    }
-
+  } catch (error) {
+    setMemberSaveError(
+      error.message || 'Gagal menyimpan data Member.'
+    );
     setMemberSaving(false);
-    setSelectedMember(null);
-    setMemberSaveError('');
+    return;
+  }
 
-    // Kembali ke daftar setelah backend mengonfirmasi penyimpanan.
-    navigateTo('/members');
+  setMemberSaveError('');
 
-    // Mengambil ulang daftar agar data mengikuti database.
-    setMembersLoading(true);
-    setMembersError('');
-
+  if (isEditing) {
+    // Mengambil ulang detail setelah PATCH berhasil.
     try {
-      const updatedMembers = await getMembers(accessToken);
-      setMembers(updatedMembers);
-    } catch (error) {
-      setMembersError(
-        `Data berhasil disimpan, tetapi daftar Member gagal diperbarui: ${error.message}`
+      const updatedDetail = await getMemberById(
+        memberId,
+        accessToken
       );
-    } finally {
-      setMembersLoading(false);
-    }
-  };
 
+      setSelectedMember(updatedDetail);
+      setDetailError('');
+    } catch (error) {
+      setDetailError(
+        `Member berhasil diperbarui, tetapi detail gagal dimuat ulang: ${error.message}`
+      );
+    }
+
+    // Kembali ke Detail Member.
+    navigateTo(`/members/${encodeURIComponent(memberId)}`);
+  } else {
+    // Kembali ke daftar setelah Add berhasil.
+    setSelectedMember(null);
+    navigateTo('/members');
+  }
+
+  setMemberSaving(false);
+
+  // Refresh daftar Member.
+  setMembersLoading(true);
+  setMembersError('');
+
+  try {
+    const result = await getMembers(accessToken, memberQuery);
+
+    setMembers(result.members);
+    setMemberPagination(result.pagination);
+  } catch (error) {
+    setMembersError(
+      `Data berhasil disimpan, tetapi daftar Member gagal diperbarui: ${error.message}`
+    );
+  } finally {
+    setMembersLoading(false);
+  }
+};
   // Membatalkan form tambah atau edit.
   const handleCancelMemberForm = (member) => {
     if (member) {
@@ -414,10 +648,25 @@ function App({ accessToken: propAccessToken = null }) {
       members={members}
       membersLoading={membersLoading}
       membersError={membersError}
+      memberPagination={memberPagination}
+      memberQuery={memberQuery}
+      onMemberQueryChange={handleMemberQueryChange}
       packages={packages}
       packagesLoading={packagesLoading}
       packagesError={packagesError}
       selectedMember={selectedMember}
+      memberVisits={memberVisits}
+      memberVisitsLoading={memberVisitsLoading}
+      memberVisitsError={memberVisitsError}
+      memberVisitsPagination={memberVisitsPagination}
+      memberVisitsPage={memberVisitsPage}
+      onMemberVisitsPageChange={setMemberVisitsPage}
+      memberSubscriptions={memberSubscriptions}
+      memberSubscriptionsLoading={memberSubscriptionsLoading}
+      memberSubscriptionsError={memberSubscriptionsError}
+      memberSubscriptionsPagination={memberSubscriptionsPagination}
+      memberSubscriptionsPage={memberSubscriptionsPage}
+      onMemberSubscriptionsPageChange={setMemberSubscriptionsPage}
       detailLoading={detailLoading}
       detailError={detailError}
       formDetailLoading={formDetailLoading}
