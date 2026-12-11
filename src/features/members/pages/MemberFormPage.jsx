@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   UserRound,
@@ -7,6 +7,7 @@ import {
   ReceiptText,
   AlertCircle,
   Info,
+  X,
 } from 'lucide-react';
 
 import { findPackageIdByName } from '../utils/memberMapper';
@@ -36,17 +37,15 @@ function getTodayDate() {
     .slice(0, 10);
 }
 
-function calculateEndDate(startDate, selectedPackage) {
-  if (!startDate || !selectedPackage) return '';
+function calculateEndDate(startDate, duration = 1) {
+  if (!startDate) return '';
 
-  const duration = Number(selectedPackage.durasi);
+  const days = Number(duration) * 30;
 
-  if (!Number.isFinite(duration) || duration <= 0) return '';
+  if (!Number.isFinite(days) || days <= 0) return '';
 
-  // Mengikuti controller Member backend saat ini.
   const endDate = new Date(`${startDate}T00:00:00`);
-
-  endDate.setDate(endDate.getDate() + duration * 30);
+  endDate.setDate(endDate.getDate() + days);
 
   const year = endDate.getFullYear();
   const month = String(endDate.getMonth() + 1).padStart(2, '0');
@@ -63,10 +62,17 @@ function formatDateIndo(dateString) {
   if (Number.isNaN(date.getTime())) return '-';
 
   return date.toLocaleDateString('id-ID', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
   });
+}
+
+function formatDateShort(dateString) {
+  if (!dateString) return '';
+
+  const [year, month, day] = dateString.split('-');
+  return `${day}/${month}/${year}`;
 }
 
 function formatCurrency(value) {
@@ -138,10 +144,31 @@ function MemberFormPage({
   packagesError = '',
   isSaving = false,
   saveError = '',
+  isModal = false,
   onSave = () => {},
   onCancel = () => {},
 }) {
   const isEditing = Boolean(member);
+
+  useEffect(() => {
+  if (!isModal) return;
+
+  const previousOverflow = document.body.style.overflow;
+
+  const handleEscape = (event) => {
+    if (event.key === 'Escape' && !isSaving) {
+      onCancel();
+    }
+  };
+
+  document.body.style.overflow = 'hidden';
+  window.addEventListener('keydown', handleEscape);
+
+  return () => {
+    document.body.style.overflow = previousOverflow;
+    window.removeEventListener('keydown', handleEscape);
+  };
+}, [isModal, isSaving, onCancel]);
 
   const [form, setForm] = useState(() => getInitialForm(member));
   const [errors, setErrors] = useState({});
@@ -162,8 +189,8 @@ function MemberFormPage({
   );
 
   const tanggalBerakhir = calculateEndDate(
-    form.tanggalMulai,
-    selectedPackage
+  form.tanggalMulai,
+  selectedPackage?.durasi ?? 1
   );
 
   const handleChange = (field, value) => {
@@ -220,16 +247,18 @@ function MemberFormPage({
       nextErrors.gender = 'Jenis kelamin wajib dipilih.';
     }
 
-    if (!selectedPackageId || !selectedPackage) {
-      nextErrors.idPaket = 'Pilih paket membership.';
-    }
+    // Validasi paket hanya untuk Add Member.
+if (!isEditing && (!selectedPackageId || !selectedPackage)) {
+  nextErrors.idPaket = 'Pilih paket membership.';
+}
 
-    if (!form.tanggalMulai) {
-      nextErrors.tanggal = 'Tanggal mulai wajib diisi.';
-    } else if (selectedPackage && !tanggalBerakhir) {
-      nextErrors.tanggal =
-        'Tanggal akhir membership tidak dapat dihitung.';
-    }
+// Validasi tanggal berlaku untuk Add dan Edit Member.
+if (!form.tanggalMulai) {
+  nextErrors.tanggal = 'Tanggal mulai wajib diisi.';
+} else if (!tanggalBerakhir) {
+  nextErrors.tanggal =
+    'Tanggal akhir membership tidak dapat dihitung.';
+}
 
     if (!isEditing) {
       if (!PAYMENT_METHOD_OPTIONS.includes(form.metodePembayaran)) {
@@ -253,72 +282,129 @@ function MemberFormPage({
   };
 
   const handleSubmit = (event) => {
-    event.preventDefault();
+  event.preventDefault();
 
-    if (isSaving || !validateForm()) return;
+  if (isSaving || !validateForm()) return;
 
-    const payload = {
-      id: member?.id,
-      idMembership: member?.idMembership,
-      idRiwayatMembership: member?.idRiwayatMembership,
+  const payload = {
+    id: member?.id,
+    idMembership: member?.idMembership,
+    idRiwayatMembership: member?.idRiwayatMembership,
 
-      idPaket: Number(selectedPackageId),
-
-      nama: form.nama.trim(),
-      telepon: form.telepon.trim(),
-      alamat: form.alamat.trim(),
-      gender: form.gender,
-
-      paket: selectedPackage.nama_paket,
-      tanggalMulai: form.tanggalMulai,
-      tanggalBerakhir: tanggalBerakhir,
-
-      payment: !isEditing
-        ? {
-            metodePembayaran: form.metodePembayaran,
-            statusPembayaran: form.statusPembayaran,
-          }
-        : undefined,
-    };
-
-    onSave(payload);
+    nama: form.nama.trim(),
+    telepon: form.telepon.trim(),
+    alamat: form.alamat.trim(),
+    gender: form.gender,
   };
 
+  if (!isEditing) {
+  payload.idPaket = Number(selectedPackageId);
+  payload.paket = selectedPackage?.nama_paket || '';
+  payload.tanggalMulai = form.tanggalMulai;
+  payload.tanggalBerakhir = tanggalBerakhir;
+
+  payload.payment = {
+    metodePembayaran: form.metodePembayaran,
+    statusPembayaran: form.statusPembayaran,
+  };
+} else {
+  payload.tanggalMulai = form.tanggalMulai;
+}
+
+  onSave(payload);
+};
+
   const submitDisabled =
-    isSaving ||
-    packagesLoading ||
-    packages.length === 0;
+  isSaving ||
+  (!isEditing && (packagesLoading || packages.length === 0));
 
   return (
-    <div className="space-y-5 max-w-[1000px] mx-auto">
-      {/* Page Header */}
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={isSaving}
-          className="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors disabled:opacity-50"
-          aria-label="Kembali ke Data Member"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </button>
+  <div
+    className={
+      isModal
+        ? 'fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 sm:p-6'
+        : 'w-full'
+    }
+    onMouseDown={(event) => {
+      if (
+        isModal &&
+        event.target === event.currentTarget &&
+        !isSaving
+      ) {
+        onCancel();
+      }
+    }}
+  >
+    <div
+      role={isModal ? 'dialog' : undefined}
+      aria-modal={isModal ? true : undefined}
+      aria-labelledby={isModal ? 'member-form-title' : undefined}
+      onMouseDown={(event) => event.stopPropagation()}
+      className={
+        isModal
+          ? 'w-full max-w-[600px] max-h-[calc(100dvh-2rem)] bg-white rounded-xl shadow-2xl flex flex-col overflow-hidden'
+          : 'space-y-5 max-w-[1000px] mx-auto'
+      }
+    >
+      {isModal ? (
+  <div className="shrink-0 px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-4">
+    <div>
+      <h2
+        id="member-form-title"
+        className="text-lg font-semibold text-slate-900"
+      >
+        {isEditing ? 'Edit Informasi Member' : 'Tambah Member Baru'}
+      </h2>
 
-        <div>
-          <h1 className="text-[23px] lg:text-[25px] font-semibold text-slate-900 tracking-tight">
-            {isEditing
-              ? 'Edit Informasi Member'
-              : 'Tambah Member Baru'}
-          </h1>
+      <p className="text-[13px] text-slate-500 mt-1">
+        {isEditing
+          ? 'Perbarui informasi anggota Summit Gym'
+          : 'Pendaftaran anggota Summit Gym'}
+      </p>
+    </div>
 
-          <p className="text-[13px] text-slate-500 mt-0.5">
-            {isEditing
-              ? `${member.id} · Perbarui informasi keanggotaan`
-              : 'Pendaftaran anggota baru Summit Gym'}
-          </p>
-        </div>
-      </div>
+    <button
+      type="button"
+      onClick={onCancel}
+      disabled={isSaving}
+      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+      aria-label="Tutup modal"
+    >
+      <X className="w-5 h-5" />
+    </button>
+  </div>
+) : (
+  <div className="flex items-center gap-3">
+    <button
+      type="button"
+      onClick={onCancel}
+      disabled={isSaving}
+      className="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors disabled:opacity-50"
+      aria-label="Kembali ke Data Member"
+    >
+      <ArrowLeft className="w-4 h-4" />
+    </button>
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+    <div>
+      <h1 className="text-[23px] lg:text-[25px] font-semibold text-slate-900 tracking-tight">
+        Edit Informasi Member
+      </h1>
+      <p className="text-[13px] text-slate-500 mt-0.5">
+        {member?.id} · Perbarui informasi keanggotaan
+      </p>
+    </div>
+  </div>
+)}
+
+      <form
+  onSubmit={handleSubmit}
+  noValidate
+  className={
+    isModal
+      ? 'min-h-0 flex-1 overflow-y-auto p-5 space-y-4'
+      : 'space-y-5'
+  }
+>
         {/* Personal Information */}
         <section className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2.5">
@@ -437,107 +523,209 @@ function MemberFormPage({
           </div>
 
           <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2">
-              <FormField
-                label="Paket Membership"
-                required
-                error={errors.idPaket}
+  {isEditing ? (
+    <div className="sm:col-span-2">
+      <FormField label="Tipe Membership">
+        <input
+          type="text"
+          value={form.paket || '-'}
+          readOnly
+          className={`${INPUT_CLASS} bg-slate-50 text-slate-600`}
+        />
+      </FormField>
+
+      <p className="text-[12px] text-slate-500 mt-2">
+        Tipe membership tidak dapat diubah melalui halaman edit.
+        Gunakan fitur Upgrade Membership untuk perubahan tipe.
+      </p>
+
+      <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+  <FormField
+    label="Tanggal Mulai"
+    required
+    error={errors.tanggal}
+  >
+    <div className="relative">
+      <input
+        type="text"
+        value={formatDateShort(form.tanggalMulai)}
+        placeholder="DD/MM/YYYY"
+        readOnly
+        className={`${INPUT_CLASS} pointer-events-none pr-10`}
+      />
+
+      <span className="pointer-events-none absolute right-3 top-1/2 z-10 -translate-y-1/2 text-slate-500">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M16 3v4M8 3v4M3 11h18" />
+        </svg>
+      </span>
+
+      <input
+        type="date"
+        value={form.tanggalMulai}
+        onChange={(event) =>
+          handleChange('tanggalMulai', event.target.value)
+        }
+        aria-label="Pilih tanggal mulai"
+        className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
+        disabled={isSaving}
+      />
+    </div>
+  </FormField>
+
+  <FormField label="Tanggal Berakhir">
+    <input
+      type="text"
+      value={
+        tanggalBerakhir
+          ? formatDateIndo(tanggalBerakhir)
+          : '-'
+      }
+      readOnly
+      className={`${INPUT_CLASS} bg-slate-50 text-slate-600`}
+    />
+  </FormField>
+</div>
+    </div>
+  ) : (
+    <>
+      <div className="sm:col-span-2">
+        <FormField
+          label="Tipe Membership"
+          required
+          error={errors.idPaket}
+        >
+          <select
+            value={selectedPackageId}
+            onChange={(event) =>
+              handlePackageChange(event.target.value)
+            }
+            disabled={
+              packagesLoading ||
+              packages.length === 0 ||
+              isSaving
+            }
+            className={`${INPUT_CLASS} disabled:bg-slate-100 disabled:text-slate-400`}
+          >
+            <option value="">
+              {packagesLoading
+                ? 'Memuat daftar paket...'
+                : packages.length === 0
+                  ? 'Paket belum tersedia'
+                  : 'Pilih tipe membership'}
+            </option>
+
+            {packages.map((item) => (
+              <option
+                key={item.id_paket}
+                value={String(item.id_paket)}
               >
-                <select
-                  value={selectedPackageId}
-                  onChange={(event) =>
-                    handlePackageChange(event.target.value)
-                  }
-                  disabled={
-                    packagesLoading ||
-                    packages.length === 0 ||
-                    isSaving
-                  }
-                  className={`${INPUT_CLASS} disabled:bg-slate-100 disabled:text-slate-400`}
-                >
-                  <option value="">
-                    {packagesLoading
-                      ? 'Memuat daftar paket...'
-                      : packages.length === 0
-                        ? 'Paket belum tersedia'
-                        : 'Pilih paket membership'}
-                  </option>
+                {item.nama_paket} — {formatCurrency(item.harga)}
+              </option>
+            ))}
+          </select>
+        </FormField>
 
-                  {packages.map((item) => (
-                    <option
-                      key={item.id_paket}
-                      value={String(item.id_paket)}
-                    >
-                      {item.nama_paket} — {item.durasi}{' '}
-                      {item.satuan_durasi} — {formatCurrency(item.harga)}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
+        {packagesError && (
+          <p className="text-[11.5px] text-rose-600 mt-1.5">
+            {packagesError}
+          </p>
+        )}
+      </div>
 
-              {packagesError && (
-                <p className="text-[11.5px] text-rose-600 mt-1.5">
-                  {packagesError}
-                </p>
-              )}
+      <FormField
+  label="Tanggal Mulai"
+  required
+  error={errors.tanggal}
+>
+  <div className="relative">
+    {/* Tampilan tanggal */}
+    <input
+      type="text"
+      value={formatDateShort(form.tanggalMulai)}
+      placeholder="DD/MM/YYYY"
+      readOnly
+      className={`${INPUT_CLASS} pointer-events-none pr-10`}
+    />
 
-              {!packagesLoading &&
-                packages.length === 0 &&
-                !packagesError && (
-                  <p className="text-[11.5px] text-slate-400 mt-1.5">
-                    Daftar paket belum tersedia.
-                  </p>
-                )}
-            </div>
+    {/* Ikon kalender */}
+    <span className="pointer-events-none absolute right-3 top-1/2 z-10 -translate-y-1/2 text-slate-500">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M16 3v4M8 3v4M3 11h18" />
+      </svg>
+    </span>
 
-            <FormField
-              label="Tanggal Mulai"
-              required
-              error={errors.tanggal}
-            >
-              <input
-                type="date"
-                value={form.tanggalMulai}
-                onChange={(event) =>
-                  handleChange('tanggalMulai', event.target.value)
-                }
-                className={INPUT_CLASS}
-                disabled={isSaving}
-              />
-            </FormField>
+    {/* Input kalender asli */}
+    <input
+      type="date"
+      value={form.tanggalMulai}
+      onChange={(event) =>
+        handleChange('tanggalMulai', event.target.value)
+      }
+      aria-label="Pilih tanggal mulai"
+      className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
+      disabled={isSaving}
+    />
+  </div>
+</FormField>
 
-            <FormField label="Perkiraan Tanggal Berakhir">
-              <input
-                type="text"
-                value={
-                  tanggalBerakhir
-                    ? formatDateIndo(tanggalBerakhir)
-                    : '-'
-                }
-                readOnly
-                className={`${INPUT_CLASS} bg-slate-50 text-slate-600`}
-              />
-            </FormField>
+      <FormField label="Tanggal Berakhir">
+        <input
+          type="text"
+          value={
+            tanggalBerakhir
+              ? formatDateIndo(tanggalBerakhir)
+              : '-'
+          }
+          readOnly
+          className={`${INPUT_CLASS} bg-slate-50 text-slate-600`}
+        />
+      </FormField>
 
-            {selectedPackage && (
-              <div className="sm:col-span-2 text-[12px] text-slate-500">
-                Harga paket:{' '}
-                <strong className="text-slate-800">
-                  {formatCurrency(selectedPackage.harga)}
-                </strong>
-              </div>
-            )}
+      {selectedPackage && (
+        <div className="sm:col-span-2 text-[12px] text-slate-500">
+          Harga membership:{' '}
+          <strong className="text-slate-800">
+            {formatCurrency(selectedPackage.harga)}
+          </strong>
+        </div>
+      )}
 
-            <div className="sm:col-span-2 p-3.5 rounded-lg bg-blue-50 border border-blue-100 flex items-start gap-2.5">
-              <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+      <div className="sm:col-span-2 p-3.5 rounded-lg bg-blue-50 border border-blue-100 flex items-start gap-2.5">
+        <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
 
-              <p className="text-[12px] text-blue-800 leading-relaxed">
-                Tanggal berakhir dihitung otomatis oleh backend.
-                Perkiraan di atas mengikuti perhitungan durasi paket
-                yang saat ini diterapkan backend.
-              </p>
-            </div>
-          </div>
+        <p className="text-[12px] text-blue-800 leading-relaxed">
+          Periode membership direncanakan selama 30 hari
+          sejak tanggal mulai. Tanggal berakhir ditampilkan
+          secara otomatis.
+        </p>
+      </div>
+    </>
+  )}
+</div>
+
         </section>
 
         {/* Registration Payment */}
@@ -661,7 +849,8 @@ function MemberFormPage({
         </div>
       </form>
     </div>
-  );
+  </div>
+);
 }
 
 export default MemberFormPage;

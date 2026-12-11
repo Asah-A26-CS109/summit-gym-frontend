@@ -6,16 +6,51 @@ import {
   mapMemberDetail,
 } from '../utils/memberMapper';
 
-// GET: Mengambil seluruh daftar Member.
-export async function getMembers(accessToken) {
-  const response = await apiRequest('/members', {
-    method: 'GET',
-    accessToken,
-  });
+// GET: Mengambil daftar Member dengan pagination dan filter.
+export async function getMembers(
+  accessToken,
+  {
+    page = 1,
+    nama = '',
+    status = '',
+    paket = '',
+  } = {}
+) {
+  const params = new URLSearchParams();
 
-  return Array.isArray(response.data)
-    ? response.data.map(mapMemberListItem)
-    : [];
+  params.set('page', String(page));
+
+  if (nama.trim()) {
+    params.set('nama', nama.trim());
+  }
+
+  if (status) {
+    params.set('status', status);
+  }
+
+  if (paket) {
+    params.set('paket', paket);
+  }
+
+  const response = await apiRequest(
+    `/members?${params.toString()}`,
+    {
+      method: 'GET',
+      accessToken,
+    }
+  );
+
+  return {
+    members: Array.isArray(response.data?.members)
+      ? response.data.members.map(mapMemberListItem)
+      : [],
+    pagination: response.data?.pagination || {
+      page: Number(page),
+      limit: 8,
+      total_data: 0,
+      total_pages: 1,
+    },
+  };
 }
 
 // GET: Mengambil detail Member.

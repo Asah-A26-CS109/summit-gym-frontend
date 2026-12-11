@@ -21,7 +21,7 @@ export function mapMemberListItem(apiMember) {
     nama: apiMember.nama ?? '-',
     telepon: apiMember.no_telp ?? '',
     alamat: '',
-    gender: '',
+    gender: mapGender(apiMember.jenis_kelamin),
 
     paket: apiMember.nama_paket ?? '-',
     tanggalMulai: apiMember.tanggal_mulai ?? '',
@@ -110,11 +110,6 @@ export function mapMemberUpdatePayload(form) {
     no_telp: form.telepon.trim(),
     jenis_kelamin: form.gender,
     alamat_pengunjung: form.alamat.trim(),
-
-    id_riwayat_membership:
-      form.idRiwayatMembership ?? undefined,
-
-    id_paket: Number(form.idPaket),
     tanggal_mulai: form.tanggalMulai,
   };
 }
