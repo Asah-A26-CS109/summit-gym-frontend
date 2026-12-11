@@ -13,6 +13,8 @@ function AppLayout({
   products = [],
   onSelectMemberDetail,
   onResetDemoData,
+  user,
+  onLogout,
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -35,6 +37,8 @@ function AppLayout({
         onCloseMobile={() => setMobileMenuOpen(false)}
         attentionCount={0}
         activeVisitorsCount={0}
+        user={user}
+        onLogout={onLogout}
       />
 
       <div className="min-h-screen flex flex-col min-w-0 lg:pl-[248px]">
@@ -48,6 +52,8 @@ function AppLayout({
           products={products}
           onSelectMemberDetail={onSelectMemberDetail}
           onResetDemoData={onResetDemoData}
+          user={user}
+          onLogout={onLogout}
         />
 
         <main className="flex-1 p-5 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
