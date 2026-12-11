@@ -7,6 +7,8 @@ import AppRoutes from './routes/AppRoutes';
 import {
   getMembers,
   getMemberById,
+  getMemberVisits,
+  getMemberSubscriptions,
   createMember,
   updateMember,
 } from './features/members/api/memberApi';
@@ -58,6 +60,29 @@ const [memberQuery, setMemberQuery] = useState({
   const [selectedMember, setSelectedMember] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
+  // State Riwayat Kunjungan.
+const [memberVisits, setMemberVisits] = useState([]);
+const [memberVisitsLoading, setMemberVisitsLoading] = useState(false);
+const [memberVisitsError, setMemberVisitsError] = useState('');
+const [memberVisitsPage, setMemberVisitsPage] = useState(1);
+const [memberVisitsPagination, setMemberVisitsPagination] = useState({
+  page: 1,
+  limit: 8,
+  total_data: 0,
+  total_pages: 1,
+});
+
+// State Riwayat Membership.
+const [memberSubscriptions, setMemberSubscriptions] = useState([]);
+const [memberSubscriptionsLoading, setMemberSubscriptionsLoading] = useState(false);
+const [memberSubscriptionsError, setMemberSubscriptionsError] = useState('');
+const [memberSubscriptionsPage, setMemberSubscriptionsPage] = useState(1);
+const [memberSubscriptionsPagination, setMemberSubscriptionsPagination] = useState({
+  page: 1,
+  limit: 8,
+  total_data: 0,
+  total_pages: 1,
+});
 
   // State saat mengambil detail untuk form edit.
   const [formDetailLoading, setFormDetailLoading] = useState(false);
@@ -262,6 +287,114 @@ useEffect(() => {
     selectedMemberHasDetail,
   ]);
 
+  // Mengambil Riwayat Kunjungan Member.
+useEffect(() => {
+  if (
+    !accessToken ||
+    !routeMemberId ||
+    (!isMemberDetailRoute && !isMemberEditRoute)
+  ) {
+    return;
+  }
+
+  let isActive = true;
+
+  const fetchMemberVisits = async () => {
+    setMemberVisitsLoading(true);
+    setMemberVisitsError('');
+
+    try {
+      const result = await getMemberVisits(
+        routeMemberId,
+        accessToken,
+        memberVisitsPage
+      );
+
+      if (isActive) {
+        setMemberVisits(result.visits);
+        setMemberVisitsPagination(result.pagination);
+      }
+    } catch (error) {
+      if (isActive) {
+        setMemberVisits([]);
+        setMemberVisitsError(
+          error.message || 'Gagal mengambil riwayat kunjungan.'
+        );
+      }
+    } finally {
+      if (isActive) {
+        setMemberVisitsLoading(false);
+      }
+    }
+  };
+
+  fetchMemberVisits();
+
+  return () => {
+    isActive = false;
+  };
+}, [
+  accessToken,
+  routeMemberId,
+  isMemberDetailRoute,
+  isMemberEditRoute,
+  memberVisitsPage,
+]);
+
+// Mengambil Riwayat Membership Member.
+useEffect(() => {
+  if (
+    !accessToken ||
+    !routeMemberId ||
+    (!isMemberDetailRoute && !isMemberEditRoute)
+  ) {
+    return;
+  }
+
+  let isActive = true;
+
+  const fetchMemberSubscriptions = async () => {
+    setMemberSubscriptionsLoading(true);
+    setMemberSubscriptionsError('');
+
+    try {
+      const result = await getMemberSubscriptions(
+        routeMemberId,
+        accessToken,
+        memberSubscriptionsPage
+      );
+
+      if (isActive) {
+        setMemberSubscriptions(result.subscriptions);
+        setMemberSubscriptionsPagination(result.pagination);
+      }
+    } catch (error) {
+      if (isActive) {
+        setMemberSubscriptions([]);
+        setMemberSubscriptionsError(
+          error.message || 'Gagal mengambil riwayat membership.'
+        );
+      }
+    } finally {
+      if (isActive) {
+        setMemberSubscriptionsLoading(false);
+      }
+    }
+  };
+
+  fetchMemberSubscriptions();
+
+  return () => {
+    isActive = false;
+  };
+}, [
+  accessToken,
+  routeMemberId,
+  isMemberDetailRoute,
+  isMemberEditRoute,
+  memberSubscriptionsPage,
+]);
+
   // Mengubah query pagination dan filter Member.
   const handleMemberQueryChange = useCallback((changes) => {
   setMemberQuery((current) => ({
@@ -323,11 +456,37 @@ useEffect(() => {
     navigateTo(routes[screen] || '/dashboard');
   };
 
+// Reset data riwayat ketika memilih Member lain.
+const resetMemberHistory = () => {
+  setMemberVisitsPage(1);
+  setMemberSubscriptionsPage(1);
+
+  setMemberVisits([]);
+  setMemberSubscriptions([]);
+
+  setMemberVisitsPagination({
+    page: 1,
+    limit: 8,
+    total_data: 0,
+    total_pages: 1,
+  });
+
+  setMemberSubscriptionsPagination({
+    page: 1,
+    limit: 8,
+    total_data: 0,
+    total_pages: 1,
+  });
+
+  setMemberVisitsError('');
+  setMemberSubscriptionsError('');
+};
+
   // Memilih Member dari daftar.
   const handleSelectMember = (member) => {
     setSelectedMember(member);
     setDetailError('');
-
+    resetMemberHistory();
     const memberId = member.idMembership ?? member.id;
 
     navigateTo(`/members/${encodeURIComponent(memberId)}`);
@@ -338,7 +497,7 @@ useEffect(() => {
     setSelectedMember(member);
     setFormDetailError('');
     setMemberSaveError('');
-
+    resetMemberHistory();
     const memberId = member.idMembership ?? member.id;
 
     navigateTo(`/members/${encodeURIComponent(memberId)}/edit`);
@@ -480,6 +639,18 @@ const handleSaveMember = async (payload) => {
       packagesLoading={packagesLoading}
       packagesError={packagesError}
       selectedMember={selectedMember}
+      memberVisits={memberVisits}
+      memberVisitsLoading={memberVisitsLoading}
+      memberVisitsError={memberVisitsError}
+      memberVisitsPagination={memberVisitsPagination}
+      memberVisitsPage={memberVisitsPage}
+      onMemberVisitsPageChange={setMemberVisitsPage}
+      memberSubscriptions={memberSubscriptions}
+      memberSubscriptionsLoading={memberSubscriptionsLoading}
+      memberSubscriptionsError={memberSubscriptionsError}
+      memberSubscriptionsPagination={memberSubscriptionsPagination}
+      memberSubscriptionsPage={memberSubscriptionsPage}
+      onMemberSubscriptionsPageChange={setMemberSubscriptionsPage}
       detailLoading={detailLoading}
       detailError={detailError}
       formDetailLoading={formDetailLoading}

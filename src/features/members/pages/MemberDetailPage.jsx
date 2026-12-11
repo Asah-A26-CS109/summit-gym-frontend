@@ -114,9 +114,77 @@ function PackageBadge({ paket = '-' }) {
   );
 }
 
+function HistoryPagination({
+  page = 1,
+  pagination = {},
+  onPageChange = () => {},
+}) {
+  const totalData = Number(pagination.total_data ?? 0);
+  const limit = Number(pagination.limit ?? 8);
+  const totalPages = Math.max(
+    1,
+    Number(pagination.total_pages ?? 1)
+  );
+
+  if (totalData === 0) return null;
+
+  const start = (page - 1) * limit + 1;
+  const end = Math.min(page * limit, totalData);
+
+  return (
+    <div className="px-5 py-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <p className="text-[12px] text-slate-500">
+        Menampilkan {start}–{end} dari {totalData} data
+      </p>
+
+      {totalPages > 1 && (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => onPageChange(page - 1)}
+            className="px-3 py-1.5 text-[12px] rounded-lg border border-slate-200 disabled:opacity-40"
+          >
+            Sebelumnya
+          </button>
+
+          <span className="text-[12px] text-slate-600">
+            {page} / {totalPages}
+          </span>
+
+          <button
+            type="button"
+            disabled={page >= totalPages}
+            onClick={() => onPageChange(page + 1)}
+            className="px-3 py-1.5 text-[12px] rounded-lg border border-slate-200 disabled:opacity-40"
+          >
+            Berikutnya
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MemberDetailPage({
   member,
-  attendance = [],
+
+  // Riwayat Kunjungan.
+  memberVisits = [],
+  memberVisitsLoading = false,
+  memberVisitsError = '',
+  memberVisitsPagination = {},
+  memberVisitsPage = 1,
+  onMemberVisitsPageChange = () => {},
+
+  // Riwayat Membership.
+  memberSubscriptions = [],
+  memberSubscriptionsLoading = false,
+  memberSubscriptionsError = '',
+  memberSubscriptionsPagination = {},
+  memberSubscriptionsPage = 1,
+  onMemberSubscriptionsPageChange = () => {},
+
   onBack = () => {},
   onEdit = () => {},
   onOpenRenewModal = () => {},
@@ -149,36 +217,43 @@ function MemberDetailPage({
     );
   }
 
-  // Menggunakan riwayat kunjungan dari API Detail Member.
-  // Fallback attendance hanya digunakan jika properti API belum tersedia.
-  const memberVisits = Array.isArray(member.riwayatKunjungan)
-    ? member.riwayatKunjungan
-    : attendance.filter(
-        (item) =>
-          item.idMember === member.id ||
-          item.namaPengunjung?.toLowerCase() ===
-            member.nama?.toLowerCase()
-      );
+  // Mengambil informasi membership dari riwayat jika data profil kosong.
+const currentSubscription = memberSubscriptions[0] ?? null;
 
-  // Menggunakan riwayat membership dari API.
-  // Fallback digunakan jika data riwayat belum tersedia.
-  const membershipHistory =
-    member.riwayatMembership?.length > 0
-      ? member.riwayatMembership
-      : [
-          {
-            idRiwayat: null,
-            paket: member.paket,
-            tanggalMulai: member.tanggalMulai,
-            tanggalBerakhir: member.tanggalBerakhir,
-            status: member.status,
-          },
-        ];
+const currentPackage =
+  member.paket && member.paket !== '-'
+    ? member.paket
+    : currentSubscription?.paket || '-';
+
+const currentStatus =
+  member.status &&
+  member.status !== '-' &&
+  member.status !== 'Belum tersedia'
+    ? member.status
+    : currentSubscription?.status || 'Belum tersedia';
+
+const currentStartDate =
+  member.tanggalMulai && member.tanggalMulai !== '-'
+    ? member.tanggalMulai
+    : currentSubscription?.tanggalMulai || '';
+
+const currentEndDate =
+  member.tanggalBerakhir && member.tanggalBerakhir !== '-'
+    ? member.tanggalBerakhir
+    : currentSubscription?.tanggalBerakhir || '';
+
+  // Total data dari pagination backend.
+  const visitTotal =
+  memberVisitsPagination.total_data ?? memberVisits.length;
+
+  const subscriptionTotal =
+  memberSubscriptionsPagination.total_data ??
+  memberSubscriptions.length;
 
   const buildReminderText = () => {
-    return `Halo, Kak ${member.nama}! Kami dari Summit Gym ingin mengingatkan bahwa masa membership paket ${member.paket} Anda akan berakhir pada ${formatDateIndo(
-      member.tanggalBerakhir
-    )}. Apabila ingin melanjutkan membership, silakan hubungi admin kami. Terima kasih!`;
+  return `Halo, Kak ${member.nama}! Kami dari Summit Gym ingin mengingatkan bahwa masa membership paket ${currentPackage} Anda akan berakhir pada ${formatDateIndo(
+    currentEndDate
+  )}. Apabila ingin melanjutkan membership, silakan hubungi admin kami. Terima kasih!`;
   };
 
   const handleGenerateReminder = () => {
@@ -253,7 +328,7 @@ function MemberDetailPage({
         <div className="lg:col-span-4 space-y-5">
           {/* Member Profile */}
           <div className="bg-white rounded-xl border border-slate-200/80 p-5 space-y-5">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-xl bg-[#18181B] text-[#FDD103] font-semibold text-[15px] flex items-center justify-center">
                   {getInitials(member.nama)}
@@ -265,26 +340,26 @@ function MemberDetailPage({
                   </div>
 
                   <div className="mt-0.5">
-                    <MembershipBadge status={member.status} />
+                    <MembershipBadge status={currentStatus} />
                   </div>
                 </div>
               </div>
 
-              <PackageBadge paket={member.paket} />
+              <PackageBadge paket={currentPackage} />
             </div>
 
             <div className="pt-4 border-t border-slate-100 space-y-3 text-[13px]">
               <div className="flex justify-between gap-3">
                 <span className="text-slate-500">Mulai Aktif</span>
                 <span className="font-medium text-slate-800 text-right">
-                  {formatDateIndo(member.tanggalMulai)}
+                  {formatDateIndo(currentStartDate)}
                 </span>
               </div>
 
               <div className="flex justify-between gap-3">
                 <span className="text-slate-500">Berakhir Pada</span>
                 <span className="font-semibold text-slate-900 text-right">
-                  {formatDateIndo(member.tanggalBerakhir)}
+                  {formatDateIndo(currentEndDate)}
                 </span>
               </div>
 
@@ -327,7 +402,9 @@ function MemberDetailPage({
 
             <p className="text-[12.5px] text-slate-500 leading-relaxed">
               Berdasarkan frekuensi kunjungan (
-              {member.kunjungan30Hari ?? memberVisits.length} kali
+              {member.kunjungan30Hari != null
+                ? `${member.kunjungan30Hari} kali`
+                : 'data belum tersedia '}
               dalam 30 hari terakhir) dan riwayat perpanjangan.
             </p>
 
@@ -355,7 +432,7 @@ function MemberDetailPage({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Riwayat Kunjungan ({memberVisits.length})
+                Riwayat Kunjungan ({visitTotal})
               </button>
 
               <button
@@ -367,110 +444,159 @@ function MemberDetailPage({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Riwayat Membership ({membershipHistory.length})
+                Riwayat Membership ({subscriptionTotal})
               </button>
             </div>
           </div>
 
           {/* Attendance History */}
-          {historyTab === 'kunjungan' && (
-            memberVisits.length === 0 ? (
-              <div className="p-10 text-center text-[13.5px] text-slate-500">
-                Belum ada riwayat kunjungan untuk member ini.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-100 bg-slate-50/50 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wider">
-                      <th className="py-3 px-5">Tanggal</th>
-                      <th className="py-3 px-4">Waktu Check-in</th>
-                      <th className="py-3 px-4">Waktu Check-out</th>
-                      <th className="py-3 px-5 text-right">Loker</th>
-                    </tr>
-                  </thead>
+{historyTab === 'kunjungan' && (
+  <div>
+    {memberVisitsLoading ? (
+      <div className="p-10 text-center text-[13px] text-slate-500">
+        Memuat riwayat kunjungan...
+      </div>
+    ) : memberVisitsError ? (
+      <div
+        role="alert"
+        className="p-10 text-center text-[13px] text-rose-600"
+      >
+        {memberVisitsError}
+      </div>
+    ) : memberVisits.length === 0 ? (
+      <div className="p-10 text-center text-[13px] text-slate-500">
+        Belum ada riwayat kunjungan untuk member ini.
+      </div>
+    ) : (
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="border-b border-slate-100 bg-slate-50/50 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wider">
+              <th className="py-3 px-5">Tanggal</th>
+              <th className="py-3 px-4">Waktu Check-in</th>
+              <th className="py-3 px-4">Waktu Check-out</th>
+              <th className="py-3 px-5 text-right">Loker</th>
+            </tr>
+          </thead>
 
-                  <tbody className="divide-y divide-slate-100 text-[13.5px]">
-                    {memberVisits.map((visit, index) => (
-                      <tr
-                        key={
-                          visit.idKunjungan ||
-                          `${visit.tanggalKunjungan || visit.tanggal}-${visit.waktuCheckIn}-${index}`
-                        }
-                        className="hover:bg-slate-50/60"
-                      >
-                        <td className="py-3 px-5 font-medium text-slate-800">
-                          {formatDateIndo(
-                            visit.tanggal || visit.tanggalKunjungan
-                          )}
-                        </td>
+          <tbody className="divide-y divide-slate-100 text-[13.5px]">
+            {memberVisits.map((visit) => (
+              <tr
+                key={visit.idKunjungan}
+                className="hover:bg-slate-50/60"
+              >
+                <td className="py-3 px-5 font-medium text-slate-800">
+                  {formatDateIndo(visit.tanggalKunjungan)}
+                </td>
 
-                        <td className="py-3 px-4 text-slate-600">
-                          {visit.waktuCheckIn || '-'}
-                          {visit.waktuCheckIn ? ' WIB' : ''}
-                        </td>
+                <td className="py-3 px-4 text-slate-600">
+                  {visit.waktuCheckIn
+                    ? `${visit.waktuCheckIn} WIB`
+                    : '-'}
+                </td>
 
-                        <td className="py-3 px-4 text-slate-600">
-                          {visit.waktuCheckOut
-                            ? `${visit.waktuCheckOut} WIB`
-                            : 'Sedang Berkunjung'}
-                        </td>
+                <td className="py-3 px-4 text-slate-600">
+                  {visit.waktuCheckOut
+                    ? `${visit.waktuCheckOut} WIB`
+                    : 'Sedang Berkunjung'}
+                </td>
 
-                        <td className="py-3 px-5 text-right font-mono font-medium text-slate-700">
-                          {visit.nomorLoker || '-'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )
-          )}
+                <td className="py-3 px-5 text-right font-mono font-medium text-slate-700">
+                  {visit.nomorLoker || '-'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+
+    {!memberVisitsLoading &&
+      !memberVisitsError &&
+      memberVisits.length > 0 && (
+        <HistoryPagination
+          page={memberVisitsPage}
+          pagination={memberVisitsPagination}
+          onPageChange={onMemberVisitsPageChange}
+        />
+      )}
+  </div>
+)}
 
           {/* Membership History */}
-          {historyTab === 'membership' && (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/50 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wider">
-                    <th className="py-3 px-5">Paket</th>
-                    <th className="py-3 px-4">Periode Aktif</th>
-                    <th className="py-3 px-5 text-right">Status</th>
-                  </tr>
-                </thead>
-
-                <tbody className="divide-y divide-slate-100 text-[13.5px]">
-                  {membershipHistory.map((history, index) => (
-                    <tr
-                      key={history.idRiwayat ?? index}
-                      className="hover:bg-slate-50/60"
-                    >
-                      <td className="py-3.5 px-5">
-                        <div className="font-medium text-slate-900">
-                          {history.paket}
-                        </div>
-
-                        <div className="text-[11.5px] text-slate-400 font-mono">
-                          {history.idRiwayat ?? '-'}
-                        </div>
-                      </td>
-
-                      <td className="py-3.5 px-4 text-slate-600">
-                        {formatDateIndo(history.tanggalMulai)} –{' '}
-                        {formatDateIndo(history.tanggalBerakhir)}
-                      </td>
-
-                      <td className="py-3.5 px-5 text-right">
-                        <MembershipBadge status={history.status} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+{historyTab === 'membership' && (
+  <div>
+    {memberSubscriptionsLoading ? (
+      <div className="p-10 text-center text-[13px] text-slate-500">
+        Memuat riwayat membership...
       </div>
+    ) : memberSubscriptionsError ? (
+      <div
+        role="alert"
+        className="p-10 text-center text-[13px] text-rose-600"
+      >
+        {memberSubscriptionsError}
+      </div>
+    ) : memberSubscriptions.length === 0 ? (
+      <div className="p-10 text-center text-[13px] text-slate-500">
+        Belum ada riwayat membership untuk member ini.
+      </div>
+    ) : (
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="border-b border-slate-100 bg-slate-50/50 text-[11.5px] font-semibold text-slate-500 uppercase tracking-wider">
+              <th className="py-3 px-5">Paket</th>
+              <th className="py-3 px-4">Periode Aktif</th>
+              <th className="py-3 px-5 text-right">Status</th>
+            </tr>
+          </thead>
+
+          <tbody className="divide-y divide-slate-100 text-[13.5px]">
+            {memberSubscriptions.map((history) => (
+              <tr
+                key={history.idRiwayat}
+                className="hover:bg-slate-50/60"
+              >
+                <td className="py-3.5 px-5">
+                  <div className="font-medium text-slate-900">
+                    {history.paket}
+                  </div>
+
+                  <div className="text-[11.5px] text-slate-400 font-mono">
+                    {history.idRiwayat}
+                  </div>
+                </td>
+
+                <td className="py-3.5 px-4 text-slate-600">
+                  {formatDateIndo(history.tanggalMulai)} –{' '}
+                  {formatDateIndo(history.tanggalBerakhir)}
+                </td>
+
+                <td className="py-3.5 px-5 text-right">
+                  <MembershipBadge status={history.status} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+
+    {!memberSubscriptionsLoading &&
+      !memberSubscriptionsError &&
+      memberSubscriptions.length > 0 && (
+        <HistoryPagination
+          page={memberSubscriptionsPage}
+          pagination={memberSubscriptionsPagination}
+          onPageChange={onMemberSubscriptionsPageChange}
+        />
+      )}
+    </div>
+)}
+
+        </div> {/* End Right Column */}
+      </div> {/* End Main Content */}
 
       {/* Reminder Modal */}
       {reminderModalOpen && (
@@ -482,7 +608,7 @@ function MemberDetailPage({
               </h2>
 
               <p className="text-[13px] text-slate-500 mt-0.5">
-                Pesan pengingat untuk {member.nama} ({member.paket})
+                Pesan pengingat untuk {member.nama} ({currentPackage})
               </p>
             </div>
 

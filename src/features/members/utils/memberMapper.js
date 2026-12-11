@@ -114,6 +114,28 @@ export function mapMemberUpdatePayload(form) {
   };
 }
 
+// Mapping response GET /members/:id/visits.
+export function mapMemberVisitListItem(item) {
+  return {
+    idKunjungan: item.id_kunjungan,
+    tanggalKunjungan: item.tanggal_kunjungan ?? '',
+    waktuCheckIn: item.waktu_check_in ?? '',
+    waktuCheckOut: item.waktu_check_out ?? '',
+    nomorLoker: item.nomor_loker ?? '-',
+  };
+}
+
+// Mapping response GET /members/:id/subscriptions.
+export function mapMemberSubscriptionListItem(item) {
+  return {
+    idRiwayat: item.id_riwayat,
+    paket: item.nama_paket ?? '-',
+    tanggalMulai: item.tanggal_mulai ?? '',
+    tanggalBerakhir: item.tanggal_akhir ?? '',
+    status: item.status_membership ?? 'Belum tersedia',
+  };
+}
+
 // Mencocokkan nama paket dengan ID paket dari API.
 export function findPackageIdByName(packageName, packages = []) {
   const normalizedName = normalizePackageName(packageName);

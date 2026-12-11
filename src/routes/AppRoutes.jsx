@@ -109,6 +109,18 @@ function MemberDetailRoute({
   error,
   onBack,
   onEdit,
+  memberVisits = [],
+  memberVisitsLoading = false,
+  memberVisitsError = '',
+  memberVisitsPagination = {},
+  memberVisitsPage = 1,
+  onMemberVisitsPageChange = () => {},
+  memberSubscriptions = [],
+  memberSubscriptionsLoading = false,
+  memberSubscriptionsError = '',
+  memberSubscriptionsPagination = {},
+  memberSubscriptionsPage = 1,
+  onMemberSubscriptionsPageChange = () => {},
 }) {
   const { id } = useParams();
 
@@ -145,12 +157,23 @@ function MemberDetailRoute({
   }
 
   return (
-    <MemberDetailPage
-      member={member}
-      attendance={[]}
-      onBack={onBack}
-      onEdit={onEdit}
-    />
+  <MemberDetailPage
+  member={member}
+  memberVisits={memberVisits}
+  memberVisitsLoading={memberVisitsLoading}
+  memberVisitsError={memberVisitsError}
+  memberVisitsPagination={memberVisitsPagination}
+  memberVisitsPage={memberVisitsPage}
+  onMemberVisitsPageChange={onMemberVisitsPageChange}
+  memberSubscriptions={memberSubscriptions}
+  memberSubscriptionsLoading={memberSubscriptionsLoading}
+  memberSubscriptionsError={memberSubscriptionsError}
+  memberSubscriptionsPagination={memberSubscriptionsPagination}
+  memberSubscriptionsPage={memberSubscriptionsPage}
+  onMemberSubscriptionsPageChange={onMemberSubscriptionsPageChange}
+  onBack={onBack}
+  onEdit={onEdit}
+/>
   );
 }
 
@@ -250,7 +273,23 @@ function AppRoutes({
   packagesLoading = false,
   packagesError = '',
 
-  selectedMember = null,
+    selectedMember = null,
+
+  // Riwayat Kunjungan.
+  memberVisits = [],
+  memberVisitsLoading = false,
+  memberVisitsError = '',
+  memberVisitsPagination = {},
+  memberVisitsPage = 1,
+  onMemberVisitsPageChange = () => {},
+
+  // Riwayat Membership.
+  memberSubscriptions = [],
+  memberSubscriptionsLoading = false,
+  memberSubscriptionsError = '',
+  memberSubscriptionsPagination = {},
+  memberSubscriptionsPage = 1,
+  onMemberSubscriptionsPageChange = () => {},
 
   detailLoading = false,
   detailError = '',
@@ -382,6 +421,18 @@ function AppRoutes({
               members={members}
               membersLoading={membersLoading}
               selectedMember={selectedMember}
+              memberVisits={memberVisits}
+              memberVisitsLoading={memberVisitsLoading}
+              memberVisitsError={memberVisitsError}
+              memberVisitsPagination={memberVisitsPagination}
+              memberVisitsPage={memberVisitsPage}
+              onMemberVisitsPageChange={onMemberVisitsPageChange}
+              memberSubscriptions={memberSubscriptions}
+              memberSubscriptionsLoading={memberSubscriptionsLoading}
+              memberSubscriptionsError={memberSubscriptionsError}
+              memberSubscriptionsPagination={memberSubscriptionsPagination}
+              memberSubscriptionsPage={memberSubscriptionsPage}
+              onMemberSubscriptionsPageChange={onMemberSubscriptionsPageChange}
               isLoading={detailLoading}
               error={detailError}
               onBack={() => onNavigate('member')}
@@ -399,6 +450,18 @@ function AppRoutes({
         members={members}
         membersLoading={membersLoading}
         selectedMember={selectedMember}
+        memberVisits={memberVisits}
+        memberVisitsLoading={memberVisitsLoading}
+        memberVisitsError={memberVisitsError}
+        memberVisitsPagination={memberVisitsPagination}
+        memberVisitsPage={memberVisitsPage}
+        onMemberVisitsPageChange={onMemberVisitsPageChange}
+        memberSubscriptions={memberSubscriptions}
+        memberSubscriptionsLoading={memberSubscriptionsLoading}
+        memberSubscriptionsError={memberSubscriptionsError}
+        memberSubscriptionsPagination={memberSubscriptionsPagination}
+        memberSubscriptionsPage={memberSubscriptionsPage}
+        onMemberSubscriptionsPageChange={onMemberSubscriptionsPageChange}
         isLoading={detailLoading}
         error={detailError}
         onBack={() => onNavigate('member')}
