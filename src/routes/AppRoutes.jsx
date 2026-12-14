@@ -15,6 +15,7 @@ import LoginPage from '../features/authentication/pages/LoginPage';
 import MemberPage from '../features/members/pages/MemberPage';
 import MemberDetailPage from '../features/members/pages/MemberDetailPage';
 import MemberFormPage from '../features/members/pages/MemberFormPage';
+import SubscriptionPage from '../features/subscriptions/pages/SubscriptionPage';
 
 // Menentukan halaman aktif berdasarkan URL.
 function getCurrentScreen(pathname) {
@@ -543,12 +544,7 @@ function AppRoutes({
 
         <Route
           path="subscriptions"
-          element={
-            <PlaceholderPage
-              title="Langganan & Paket"
-              onBack={() => onNavigate('dashboard')}
-            />
-          }
+          element={<SubscriptionPage />}
         />
 
         <Route
