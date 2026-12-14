@@ -24,3 +24,36 @@ export async function getPackages(
 
   return response.data ?? [];
 }
+
+export async function createPackage(accessToken, payload) {
+  const response = await apiRequest('/packages', {
+    method: 'POST',
+    accessToken,
+    body: payload,
+  });
+
+  return response.data;
+}
+
+export async function updatePackage(
+  accessToken,
+  idPaket,
+  payload
+) {
+  const response = await apiRequest(`/packages/${idPaket}`, {
+    method: 'PATCH',
+    accessToken,
+    body: payload,
+  });
+
+  return response.data;
+}
+
+export async function deletePackage(accessToken, idPaket) {
+  const response = await apiRequest(`/packages/${idPaket}`, {
+    method: 'DELETE',
+    accessToken,
+  });
+
+  return response.data;
+}
