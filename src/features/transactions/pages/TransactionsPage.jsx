@@ -110,8 +110,6 @@ const INITIAL_TRANSACTIONS = [
 ];
 
 const INCOME_CATEGORIES = [
-  'Membership',
-  'Tiket Harian',
   'Penjualan Produk',
 ];
 
@@ -172,21 +170,6 @@ const INITIAL_PRODUCTS = [
   },
 ];
 
-const MOCK_MEMBERS = [
-  {
-    idMembership: 'MSH-2025-101',
-    nama: 'Rizky Pratama Wijaya',
-  },
-  {
-    idMembership: 'MSH-2025-102',
-    nama: 'Nadia Kusuma Wardhani',
-  },
-  {
-    idMembership: 'MSH-2025-103',
-    nama: 'Dimas Arya Saputra',
-  },
-];
-
 const MOCK_ATTENDANCE = [
   {
     idKunjungan: 'KNJ-250518-01',
@@ -217,6 +200,16 @@ const formatDate = (value) => {
     month: 'long',
     year: 'numeric',
   });
+};
+
+const getTodayDate = () => {
+  const today = new Date();
+
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
 };
 
 function SummaryCard({ title, value, icon: Icon, variant }) {
@@ -410,32 +403,24 @@ function TransactionModal({ transaction, onClose }) {
             </div>
           )}
 
-          {/* Referensi terkait */}
-          <div className="pt-3 border-t border-slate-200 space-y-3 text-[13px]">
-            <h3 className="font-semibold text-slate-800">
-              Referensi Terkait
-            </h3>
+          {/* Referensi Kunjungan */}
+{transaction.jenis === 'Pemasukan' && (
+  <div className="pt-3 border-t border-slate-200 space-y-3 text-[13px]">
+    <h3 className="font-semibold text-slate-800">
+      Referensi Kunjungan
+    </h3>
 
-            <div className="flex justify-between gap-4">
-              <span className="text-slate-500">
-                ID Membership
-              </span>
+    <div className="flex justify-between gap-4">
+      <span className="text-slate-500">
+        ID Kunjungan
+      </span>
 
-              <span className="font-medium text-slate-800 text-right">
-                {transaction.idMembershipRef || 'Tidak terkait'}
-              </span>
-            </div>
-
-            <div className="flex justify-between gap-4">
-              <span className="text-slate-500">
-                ID Kunjungan
-              </span>
-
-              <span className="font-medium text-slate-800 text-right">
-                {transaction.idKunjunganRef || 'Tidak terkait'}
-              </span>
-            </div>
-          </div>
+      <span className="font-medium text-slate-800 text-right">
+        {transaction.idKunjunganRef || 'Tidak terkait'}
+      </span>
+    </div>
+  </div>
+)}
         </div>
 
         {/* Footer */}
@@ -457,30 +442,34 @@ function AddTransactionModal({
   onClose,
   onSave,
   products,
-  members,
   attendance,
 }) {
   const [form, setForm] = useState({
-    tanggal: '2025-05-18',
-    jenis: 'Pemasukan',
-    kategori: 'Penjualan Produk',
-    deskripsi: '',
-    nominalManual: '225000',
-    metode: 'Cash',
-    status: 'Lunas',
-    idMembershipRef: '',
-    idKunjunganRef: '',
-  });
+  tanggal: getTodayDate(),
+  jenis: 'Pemasukan',
+  kategori: 'Penjualan Produk',
+  deskripsi: '',
+  nominalManual: '225000',
+  metode: 'Cash',
+  status: 'Lunas',
+  idKunjunganRef: '',
+});
 
-  const [lineItems, setLineItems] = useState([
-    {
-      idProduk: products[0]?.idProduk || '',
-      jumlah: 1,
-    },
-  ]);
+  const [lineItems, setLineItems] = useState(() => {
+  const firstAvailableProduct = products.find(
+    (product) => product.stok > 0
+  );
 
+  return firstAvailableProduct
+    ? [
+        {
+          idProduk: firstAvailableProduct.idProduk,
+          jumlah: 1,
+        },
+      ]
+    : [];
+});
   const [formError, setFormError] = useState('');
-  const [showCategoryHelp, setShowCategoryHelp] = useState(false);
 
   const categories = form.jenis === 'Pemasukan'
     ? INCOME_CATEGORIES
@@ -529,19 +518,22 @@ function AddTransactionModal({
 
   // Mengubah jenis transaksi sekaligus kategorinya.
   const handleJenisChange = (jenis) => {
-    setForm((current) => ({
-      ...current,
-      jenis,
-      kategori: jenis === 'Pemasukan'
-        ? INCOME_CATEGORIES[0]
-        : EXPENSE_CATEGORIES[0],
-      nominalManual: jenis === 'Pemasukan'
-        ? '225000'
-        : '100000',
-    }));
+  setForm((current) => ({
+    ...current,
+    jenis,
+    kategori: jenis === 'Pemasukan'
+      ? INCOME_CATEGORIES[0]
+      : EXPENSE_CATEGORIES[0],
+    nominalManual: jenis === 'Pemasukan'
+      ? '225000'
+      : '100000',
+    idKunjunganRef: jenis === 'Pemasukan'
+      ? current.idKunjunganRef
+      : '',
+  }));
 
-    setFormError('');
-  };
+  setFormError('');
+};
 
   // Menambah baris produk.
   const handleAddLineItem = () => {
@@ -683,11 +675,12 @@ function AddTransactionModal({
       nominal: finalAmount,
       metode: form.metode,
       status: form.status,
-      idMembershipRef: form.idMembershipRef || undefined,
-      idKunjunganRef: form.idKunjunganRef || undefined,
+      idKunjunganRef: form.jenis === 'Pemasukan'
+      ? form.idKunjunganRef || undefined
+      : undefined,
       detailProduk: isProductSale
-        ? computedLineItems
-        : undefined,
+      ? computedLineItems
+      : undefined,
     });
   };
 
@@ -774,21 +767,9 @@ function AddTransactionModal({
             </div>
 
             <div>
-              <div className="flex justify-between items-center mb-1.5">
-                <label className="text-xs font-medium text-slate-600">
-                  Kategori ({form.jenis})
-                </label>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setShowCategoryHelp((current) => !current)
-                  }
-                  className="text-[11px] text-slate-600 underline"
-                >
-                  + Edit Opsi
-                </button>
-              </div>
+              <label className="block text-xs font-medium text-slate-600 mb-1.5">
+                Kategori ({form.jenis})
+              </label>
 
               <select
                 value={form.kategori}
@@ -803,12 +784,6 @@ function AddTransactionModal({
                   </option>
                 ))}
               </select>
-
-              {showCategoryHelp && (
-                <p className="text-[10px] text-slate-500 mt-1">
-                  Pengaturan kategori akan dihubungkan ke menu Pengaturan.
-                </p>
-              )}
             </div>
           </div>
 
@@ -854,6 +829,11 @@ function AddTransactionModal({
               </div>
 
               <div className="space-y-2">
+                {lineItems.length === 0 && (
+                  <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                    Tidak ada produk dengan stok tersedia.
+                  </p>
+                )}
                 {lineItems.map((row, index) => {
                   const calculated = computedLineItems[index];
                   const selectedProduct = products.find(
@@ -1020,62 +1000,37 @@ function AddTransactionModal({
             </div>
           </div>
 
-          {/* Referensi Opsional */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                Referensi ID Membership (Opsional)
-              </label>
+          {/* Referensi Kunjungan */}
+{form.jenis === 'Pemasukan' && (
+  <div className="pt-3 border-t border-slate-100">
+    <div className="max-w-full sm:max-w-[calc(50%-8px)]">
+      <label className="block text-xs font-medium text-slate-600 mb-1.5">
+        Referensi ID Kunjungan (Opsional)
+      </label>
 
-              <select
-                value={form.idMembershipRef}
-                onChange={(event) =>
-                  handleChange('idMembershipRef', event.target.value)
-                }
-                className={inputClass}
-              >
-                <option value="">
-                  — Tidak Terkait Membership —
-                </option>
+      <select
+        value={form.idKunjunganRef}
+        onChange={(event) =>
+          handleChange('idKunjunganRef', event.target.value)
+        }
+        className={inputClass}
+      >
+        <option value="">
+          — Tidak Terkait Kunjungan —
+        </option>
 
-                {members.map((member) => (
-                  <option
-                    key={member.idMembership}
-                    value={member.idMembership}
-                  >
-                    {member.idMembership} ({member.nama})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                Referensi ID Kunjungan (Opsional)
-              </label>
-
-              <select
-                value={form.idKunjunganRef}
-                onChange={(event) =>
-                  handleChange('idKunjunganRef', event.target.value)
-                }
-                className={inputClass}
-              >
-                <option value="">
-                  — Tidak Terkait Kunjungan —
-                </option>
-
-                {attendance.map((visit) => (
-                  <option
-                    key={visit.idKunjungan}
-                    value={visit.idKunjungan}
-                  >
-                    {visit.idKunjungan} ({visit.namaPengunjung})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+        {attendance.map((visit) => (
+          <option
+            key={visit.idKunjungan}
+            value={visit.idKunjungan}
+          >
+            {visit.idKunjungan} ({visit.namaPengunjung})
+          </option>
+        ))}
+      </select>
+    </div>
+  </div>
+)}
 
           {/* Footer */}
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
@@ -1555,10 +1510,9 @@ const handleMarkAsPaid = (transactionId) => {
           onClose={() => setSelectedTransaction(null)}
         />
       )}
-     {showAddModal && (
+  {showAddModal && (
     <AddTransactionModal
     products={products}
-    members={MOCK_MEMBERS}
     attendance={MOCK_ATTENDANCE}
     onClose={() => setShowAddModal(false)}
     onSave={handleAddTransaction}
