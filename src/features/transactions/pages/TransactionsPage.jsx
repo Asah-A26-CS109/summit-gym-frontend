@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Plus,
   Search,
@@ -18,171 +18,12 @@ import {
   AlertCircle,
 } from 'lucide-react';
 
-const INITIAL_TRANSACTIONS = [
-  {
-    id: 1,
-    kode: 'TRX-20250518-001',
-    tanggal: '2025-05-18',
-    deskripsi: 'Kunjungan harian Non-member (Arif Budiman)',
-    kategori: 'Tiket Harian',
-    jenis: 'Pemasukan',
-    status: 'Lunas',
-    metode: 'QRIS',
-    nominal: 25000,
-  },
-  {
-    id: 2,
-    kode: 'TRX-20250518-002',
-    tanggal: '2025-05-18',
-    deskripsi: 'Pembelian minuman & camilan setelah latihan',
-    kategori: 'Penjualan Produk',
-    jenis: 'Pemasukan',
-    status: 'Lunas',
-    metode: 'Cash',
-    nominal: 35000,
-  },
-  {
-    id: 3,
-    kode: 'TRX-20250518-003',
-    tanggal: '2025-05-18',
-    deskripsi: 'Kunjungan harian Non-member Gym + Treadmill',
-    kategori: 'Tiket Harian',
-    jenis: 'Pemasukan',
-    status: 'Lunas',
-    metode: 'QRIS',
-    nominal: 35000,
-  },
-  {
-    id: 4,
-    kode: 'TRX-20250517-004',
-    tanggal: '2025-05-17',
-    deskripsi: 'Pendaftaran paket Bulanan Gym (Kevin Mahendra)',
-    kategori: 'Membership',
-    jenis: 'Pemasukan',
-    status: 'Lunas',
-    metode: 'Transfer',
-    nominal: 225000,
-  },
-  {
-    id: 5,
-    kode: 'TRX-20250514-008',
-    tanggal: '2025-05-14',
-    deskripsi: 'Perpanjangan membership Gym + Treadmill',
-    kategori: 'Membership',
-    jenis: 'Pemasukan',
-    status: 'Lunas',
-    metode: 'QRIS',
-    nominal: 300000,
-  },
-  {
-    id: 6,
-    kode: 'TRX-20250513-005',
-    tanggal: '2025-05-13',
-    deskripsi: 'Pembayaran tagihan listrik dan air',
-    kategori: 'Operasional',
-    jenis: 'Pengeluaran',
-    status: 'Belum Lunas',
-    metode: 'Transfer',
-    nominal: 250000,
-  },
-  {
-    id: 7,
-    kode: 'TRX-20250512-006',
-    tanggal: '2025-05-12',
-    deskripsi: 'Pembelian perlengkapan kebersihan gym',
-    kategori: 'Perlengkapan',
-    jenis: 'Pengeluaran',
-    status: 'Lunas',
-    metode: 'Cash',
-    nominal: 180000,
-  },
-  {
-    id: 8,
-    kode: 'TRX-20250511-007',
-    tanggal: '2025-05-11',
-    deskripsi: 'Pembelian kebutuhan pantry',
-    kategori: 'Operasional',
-    jenis: 'Pengeluaran',
-    status: 'Lunas',
-    metode: 'Cash',
-    nominal: 110000,
-  },
-];
-
-const INCOME_CATEGORIES = [
-  'Penjualan Produk',
-];
-
-const EXPENSE_CATEGORIES = [
-  'Pembelian Stok',
-  'Operasional',
-  'Perawatan Alat',
-];
+import { useTransactions } from '../hooks/useTransactions';
 
 const PAYMENT_METHODS = [
   'Cash',
   'Transfer',
   'QRIS',
-];
-
-const INITIAL_PRODUCTS = [
-  {
-    idProduk: 'PRD-001',
-    namaProduk: 'Air Mineral 600ml',
-    harga: 5000,
-    stok: 48,
-  },
-  {
-    idProduk: 'PRD-002',
-    namaProduk: 'Pocari Sweat 500ml',
-    harga: 10000,
-    stok: 32,
-  },
-  {
-    idProduk: 'PRD-003',
-    namaProduk: 'Minuman Isotonik Dingin 350ml',
-    harga: 8000,
-    stok: 24,
-  },
-  {
-    idProduk: 'PRD-004',
-    namaProduk: 'Susu Tinggi Protein Siap Minum 250ml',
-    harga: 18000,
-    stok: 19,
-  },
-  {
-    idProduk: 'PRD-005',
-    namaProduk: 'Protein Energy Bar Cokelat 45g',
-    harga: 15000,
-    stok: 22,
-  },
-  {
-    idProduk: 'PRD-006',
-    namaProduk: 'Oat Bar Kacang Almond 40g',
-    harga: 12000,
-    stok: 14,
-  },
-  {
-    idProduk: 'PRD-007',
-    namaProduk: 'Pisang Cavendish Cup (Isi 2)',
-    harga: 10000,
-    stok: 9,
-  },
-];
-
-const MOCK_ATTENDANCE = [
-  {
-    idKunjungan: 'KNJ-250518-01',
-    namaPengunjung: 'Nadia Kusuma Wardhani',
-  },
-  {
-    idKunjungan: 'KNJ-250518-02',
-    namaPengunjung: 'Fajar Ramadhan Putra',
-  },
-  {
-    idKunjungan: 'KNJ-250518-03',
-    namaPengunjung: 'Arif Budiman',
-  },
 ];
 
 const formatCurrency = (value) =>
@@ -403,22 +244,27 @@ function TransactionModal({ transaction, onClose }) {
             </div>
           )}
 
-          {/* Referensi Kunjungan */}
+{/* Informasi Pengunjung */}
 {transaction.jenis === 'Pemasukan' && (
   <div className="pt-3 border-t border-slate-200 space-y-3 text-[13px]">
     <h3 className="font-semibold text-slate-800">
-      Referensi Kunjungan
+      Informasi Pengunjung
     </h3>
 
-    <div className="flex justify-between gap-4">
-      <span className="text-slate-500">
-        ID Kunjungan
-      </span>
-
-      <span className="font-medium text-slate-800 text-right">
-        {transaction.idKunjunganRef || 'Tidak terkait'}
-      </span>
-    </div>
+    {[
+      ['ID Kunjungan', transaction.idKunjunganRef
+        ? `#${transaction.idKunjunganRef}`
+        : '-'],
+      ['Nama Pengunjung', transaction.namaPengunjungRef || '-'],
+      ['Waktu Check-in', transaction.waktuCheckIn || '-'],
+    ].map(([label, value]) => (
+      <div key={label} className="flex justify-between gap-4">
+        <span className="text-slate-500">{label}</span>
+        <span className="font-medium text-slate-800 text-right">
+          {value}
+        </span>
+      </div>
+    ))}
   </div>
 )}
         </div>
@@ -441,8 +287,17 @@ function TransactionModal({ transaction, onClose }) {
 function AddTransactionModal({
   onClose,
   onSave,
+  isSaving = false,
   products,
   attendance,
+  attendancePagination,
+  attendanceSearchLoading,
+  attendanceLoadMoreLoading,
+  attendanceError,
+  onSearchAttendance,
+  onLoadMoreAttendance,
+  categories: transactionCategories = [],
+  referenceError = '',
 }) {
   const [form, setForm] = useState({
   tanggal: getTodayDate(),
@@ -470,15 +325,49 @@ function AddTransactionModal({
     : [];
 });
   const [formError, setFormError] = useState('');
+  const [attendanceSearch, setAttendanceSearch] = useState('');
+  const [isAttendanceDropdownOpen, setIsAttendanceDropdownOpen] =
+  useState(false);
+  const [selectedAttendance, setSelectedAttendance] = useState(null);
+  useEffect(() => {
+  if (
+    form.jenis !== 'Pemasukan' ||
+    !isAttendanceDropdownOpen
+  ) {
+    return;
+  }
 
-  const categories = form.jenis === 'Pemasukan'
-    ? INCOME_CATEGORIES
-    : EXPENSE_CATEGORIES;
+  const timeoutId = setTimeout(() => {
+    onSearchAttendance(attendanceSearch);
+  }, 350);
+
+  return () => clearTimeout(timeoutId);
+  }, [
+  attendanceSearch,
+  isAttendanceDropdownOpen,
+  form.jenis,
+  onSearchAttendance,
+  ]);
+  const availableCategories = transactionCategories.filter(
+  (category) =>
+    form.jenis === 'Pemasukan'
+      ? Number(category.idKategori) === 3
+      : category.jenisTransaksi === 'Pengeluaran'
+  );
+
+  const selectedCategoryName = availableCategories.some(
+    (category) => category.namaKategori === form.kategori
+  )
+  ? form.kategori
+  : availableCategories[0]?.namaKategori ?? '';
+
+  const selectedCategory = availableCategories.find(
+    (category) => category.namaKategori === selectedCategoryName
+  ) ?? null;
 
   const isProductSale =
-    form.jenis === 'Pemasukan' &&
-    form.kategori === 'Penjualan Produk';
-
+  form.jenis === 'Pemasukan' &&
+  selectedCategory?.namaKategori === 'Penjualan Produk';
   const inputClass =
     'w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-[13px] text-slate-800 outline-none focus:border-zinc-800';
 
@@ -486,7 +375,7 @@ function AddTransactionModal({
   const computedLineItems = useMemo(() => {
     return lineItems.map((row) => {
       const product = products.find(
-        (item) => item.idProduk === row.idProduk
+         (item) => String(item.idProduk) === String(row.idProduk)
       );
 
       const jumlah = Math.max(1, Number(row.jumlah) || 1);
@@ -518,18 +407,20 @@ function AddTransactionModal({
 
   // Mengubah jenis transaksi sekaligus kategorinya.
   const handleJenisChange = (jenis) => {
+  const defaultCategory = transactionCategories.find(
+    (category) =>
+      jenis === 'Pemasukan'
+        ? Number(category.idKategori) === 3
+        : category.jenisTransaksi === 'Pengeluaran'
+  );
+
   setForm((current) => ({
     ...current,
     jenis,
-    kategori: jenis === 'Pemasukan'
-      ? INCOME_CATEGORIES[0]
-      : EXPENSE_CATEGORIES[0],
-    nominalManual: jenis === 'Pemasukan'
-      ? '225000'
-      : '100000',
-    idKunjunganRef: jenis === 'Pemasukan'
-      ? current.idKunjunganRef
-      : '',
+    kategori: defaultCategory?.namaKategori ?? '',
+    nominalManual: jenis === 'Pemasukan' ? '225000' : '100000',
+    idKunjunganRef:
+      jenis === 'Pemasukan' ? current.idKunjunganRef : '',
   }));
 
   setFormError('');
@@ -555,19 +446,18 @@ function AddTransactionModal({
   // Mengubah produk pada baris tertentu.
   const handleProductChange = (index, idProduk) => {
     const selectedProduct = products.find(
-      (product) => product.idProduk === idProduk
+      (product) => String(product.idProduk) === String(idProduk)
     );
-
     setLineItems((current) =>
       current.map((row, i) => {
         if (i !== index) return row;
 
         return {
           ...row,
-          idProduk,
+          idProduk: selectedProduct?.idProduk ?? Number(idProduk),
           jumlah: Math.min(
-            row.jumlah,
-            selectedProduct?.stok || 1
+          row.jumlah,
+          selectedProduct?.stok || 1
           ),
         };
       })
@@ -583,7 +473,7 @@ function AddTransactionModal({
         if (i !== index) return row;
 
         const product = products.find(
-          (item) => item.idProduk === row.idProduk
+          (item) => String(item.idProduk) === String(row.idProduk)
         );
 
         const maxStock = product?.stok || 1;
@@ -621,8 +511,18 @@ function AddTransactionModal({
       return;
     }
 
+    if (form.jenis === 'Pemasukan' && !form.idKunjunganRef) {
+      setFormError('Silakan pilih pengunjung terlebih dahulu.');
+      return;
+    }
+
     if (!form.deskripsi.trim()) {
       setFormError('Deskripsi transaksi wajib diisi.');
+      return;
+    }
+
+    if (!selectedCategory) {
+      setFormError('Kategori transaksi belum tersedia.');
       return;
     }
 
@@ -648,7 +548,7 @@ function AddTransactionModal({
         quantityByProduct
       ).find(([idProduk, jumlah]) => {
         const product = products.find(
-          (item) => item.idProduk === idProduk
+          (item) => String(item.idProduk) === String(idProduk)
         );
 
         return !product || jumlah > product.stok;
@@ -670,7 +570,8 @@ function AddTransactionModal({
     onSave({
       tanggal: form.tanggal,
       jenis: form.jenis,
-      kategori: form.kategori,
+      kategori: selectedCategoryName,
+      idKategori: selectedCategory.idKategori,
       deskripsi: form.deskripsi.trim(),
       nominal: finalAmount,
       metode: form.metode,
@@ -678,6 +579,10 @@ function AddTransactionModal({
       idKunjunganRef: form.jenis === 'Pemasukan'
       ? form.idKunjunganRef || undefined
       : undefined,
+      namaPengunjungRef:
+      form.jenis === 'Pemasukan'
+      ? selectedAttendance?.namaPengunjung || ''
+      : '',
       detailProduk: isProductSale
       ? computedLineItems
       : undefined,
@@ -731,6 +636,12 @@ function AddTransactionModal({
             </div>
           )}
 
+          {referenceError && (
+            <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+              Data referensi belum lengkap: {referenceError}
+            </div>
+          )}
+
           {/* Tanggal, Jenis, Kategori */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
@@ -772,17 +683,20 @@ function AddTransactionModal({
               </label>
 
               <select
-                value={form.kategori}
+                value={selectedCategoryName}
                 onChange={(event) =>
                   handleChange('kategori', event.target.value)
                 }
                 className={inputClass}
               >
-                {categories.map((category) => (
-                  <option key={category} value={category}>
-                    {category}
-                  </option>
-                ))}
+                {availableCategories.map((category) => (
+                  <option
+                    key={category.idKategori}
+                    value={category.namaKategori}
+                  >
+                    {category.namaKategori}
+                    </option>
+                  ))}
               </select>
             </div>
           </div>
@@ -837,7 +751,7 @@ function AddTransactionModal({
                 {lineItems.map((row, index) => {
                   const calculated = computedLineItems[index];
                   const selectedProduct = products.find(
-                    (product) => product.idProduk === row.idProduk
+                    (product) => String(product.idProduk) === String(row.idProduk)
                   );
 
                   return (
@@ -852,7 +766,7 @@ function AddTransactionModal({
                         </label>
 
                         <select
-                          value={row.idProduk}
+                          value={String(row.idProduk)}
                           onChange={(event) =>
                             handleProductChange(index, event.target.value)
                           }
@@ -861,7 +775,7 @@ function AddTransactionModal({
                           {products.map((product) => (
                             <option
                               key={product.idProduk}
-                              value={product.idProduk}
+                              value={String(product.idProduk)}
                               disabled={product.stok <= 0}
                             >
                               {product.namaProduk} (Stok: {product.stok})
@@ -1003,31 +917,160 @@ function AddTransactionModal({
           {/* Referensi Kunjungan */}
 {form.jenis === 'Pemasukan' && (
   <div className="pt-3 border-t border-slate-100">
-    <div className="max-w-full sm:max-w-[calc(50%-8px)]">
+    <div className="w-full sm:max-w-[calc(50%-8px)]">
       <label className="block text-xs font-medium text-slate-600 mb-1.5">
-        Referensi ID Kunjungan (Opsional)
+        Pengunjung <span className="text-rose-500">*</span>
       </label>
 
-      <select
-        value={form.idKunjunganRef}
-        onChange={(event) =>
-          handleChange('idKunjunganRef', event.target.value)
-        }
-        className={inputClass}
+      <div
+        className="relative"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) {
+            setIsAttendanceDropdownOpen(false);
+          }
+        }}
       >
-        <option value="">
-          — Tidak Terkait Kunjungan —
-        </option>
+        <div className="relative">
+          <input
+            type="text"
+            required
+            value={
+              selectedAttendance
+                ? selectedAttendance.namaPengunjung
+                : attendanceSearch
+            }
+            onFocus={() => setIsAttendanceDropdownOpen(true)}
+            onChange={(event) => {
+              setSelectedAttendance(null);
+              handleChange('idKunjunganRef', '');
+              setAttendanceSearch(event.target.value);
+              setIsAttendanceDropdownOpen(true);
+            }}
+            placeholder="Cari nama pengunjung atau nomor loker..."
+            className={`${inputClass} pr-10`}
+          />
 
-        {attendance.map((visit) => (
-          <option
-            key={visit.idKunjungan}
-            value={visit.idKunjungan}
-          >
-            {visit.idKunjungan} ({visit.namaPengunjung})
-          </option>
-        ))}
-      </select>
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        </div>
+
+        {selectedAttendance && (
+          <div className="mt-2 p-3 rounded-lg border border-emerald-200 bg-emerald-50">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-slate-800">
+                  {selectedAttendance.namaPengunjung}
+                </p>
+
+                <p className="text-[11px] text-slate-600 mt-1">
+                  Kunjungan #{selectedAttendance.idKunjungan}
+                </p>
+
+                <p className="text-[11px] text-slate-500 mt-1">
+                  {selectedAttendance.tanggalKunjungan}
+                  {' · '}
+                  {selectedAttendance.waktuCheckIn || '-'}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedAttendance(null);
+                  handleChange('idKunjunganRef', '');
+                  setAttendanceSearch('');
+                  setIsAttendanceDropdownOpen(true);
+                }}
+                className="text-xs text-emerald-700 hover:underline"
+              >
+                Ganti
+              </button>
+            </div>
+          </div>
+        )}
+
+        {isAttendanceDropdownOpen && !selectedAttendance && (
+          <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden">
+            <div className="max-h-56 overflow-y-auto">
+              {attendanceSearchLoading ? (
+                <p className="p-4 text-xs text-center text-slate-500">
+                  Mencari pengunjung...
+                </p>
+              ) : attendanceError ? (
+                <p className="p-4 text-xs text-center text-rose-600">
+                  {attendanceError}
+                </p>
+              ) : attendance.length === 0 ? (
+                <p className="p-4 text-xs text-center text-slate-500">
+                  Pengunjung tidak ditemukan.
+                </p>
+              ) : (
+                attendance.map((visit) => (
+                  <button
+                    key={visit.idKunjungan}
+                    type="button"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      setSelectedAttendance(visit);
+                      handleChange(
+                        'idKunjunganRef',
+                        String(visit.idKunjungan)
+                      );
+                      setAttendanceSearch('');
+                      setIsAttendanceDropdownOpen(false);
+                    }}
+                    className="w-full text-left px-3 py-2.5 border-b border-slate-100 hover:bg-slate-50"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-slate-800">
+                        {visit.namaPengunjung}
+                      </span>
+
+                      <span className="text-[10px] text-slate-500">
+                        #{visit.idKunjungan}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[10px] text-slate-500">
+                      <span>
+                        {visit.tanggalKunjungan || '-'}
+                      </span>
+
+                      <span>
+                        {visit.waktuCheckIn || '-'}
+                      </span>
+
+                      {visit.nomorLoker && (
+                        <span>
+                          Loker: {visit.nomorLoker}
+                        </span>
+                      )}
+
+                      <span>
+                        {visit.statusPengunjung || '-'}
+                      </span>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+
+            {attendancePagination.page <
+              attendancePagination.total_pages && (
+              <button
+                type="button"
+                onMouseDown={(event) => event.preventDefault()}
+                disabled={attendanceLoadMoreLoading}
+                onClick={onLoadMoreAttendance}
+                className="w-full py-2.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border-t border-slate-200 disabled:opacity-50"
+              >
+                {attendanceLoadMoreLoading
+                  ? 'Memuat...'
+                  : `Muat lebih banyak (${attendance.length} dari ${attendancePagination.total_data})`}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   </div>
 )}
@@ -1044,9 +1087,10 @@ function AddTransactionModal({
 
             <button
               type="submit"
-              className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium"
+              disabled={isSaving}
+              className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Simpan Transaksi
+                {isSaving ? 'Menyimpan...' : 'Simpan Transaksi'}
             </button>
           </div>
         </form>
@@ -1057,8 +1101,6 @@ function AddTransactionModal({
 
 
 function TransactionsPage() {
-  const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS);
-  const [products, setProducts] = useState(INITIAL_PRODUCTS);
 
   const [jenisFilter, setJenisFilter] = useState('Semua Jenis');
   const [statusFilter, setStatusFilter] = useState('Semua Status');
@@ -1066,85 +1108,65 @@ function TransactionsPage() {
   const [tanggalAkhir, setTanggalAkhir] = useState('');
   const [search, setSearch] = useState('');
 
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
+  useEffect(() => {
+  const timeoutId = setTimeout(() => {
+    setDebouncedSearch(search.trim());
+  }, 350);
+
+  return () => clearTimeout(timeoutId);
+}, [search]);
+
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedTransaction, setSelectedTransaction] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  const {
+  transactions: paginatedTransactions,
+  summary,
+  pagination,
 
-  const pageSize = 8;
+  products: apiProducts,
+  attendance: apiAttendance,
+  categories: apiCategories,
 
-  // Financial summary.
-  const summary = useMemo(() => ({
-    income: transactions
-      .filter((item) => item.jenis === 'Pemasukan')
-      .reduce((total, item) => total + item.nominal, 0),
+  attendancePagination,
+  attendanceSearchLoading,
+  attendanceLoadMoreLoading,
+  attendanceError,
+  searchAttendance,
+  loadMoreAttendance,
 
-    expense: transactions
-      .filter((item) => item.jenis === 'Pengeluaran')
-      .reduce((total, item) => total + item.nominal, 0),
+  isLoading,
+  referenceLoading,
+  referenceError,
+  error,
+  actionError,
+  loadTransactions,
+  settleTransaction,
+  saveIncome,
+  saveExpense,
+  isSaving,
+} = useTransactions({
+  page: currentPage,
+  jenis: jenisFilter,
+  status: statusFilter,
+  tanggalMulai,
+  tanggalAkhir,
+  search: debouncedSearch,
+});
 
-    total: transactions.length,
+  // Pagination dari response backend.
+  const pageSize = pagination.limit || 8;
 
-    unpaid: transactions.filter(
-      (item) => item.status === 'Belum Lunas'
-    ).length,
-  }), [transactions]);
+  const safePage = pagination.page || currentPage;
 
-  // Filter dan pencarian.
-  const filteredTransactions = useMemo(() => {
-    return transactions.filter((item) => {
-      if (
-        jenisFilter !== 'Semua Jenis' &&
-        item.jenis !== jenisFilter
-      ) return false;
-
-      if (
-        statusFilter !== 'Semua Status' &&
-        item.status !== statusFilter
-      ) return false;
-
-      if (tanggalMulai && item.tanggal < tanggalMulai) {
-        return false;
-      }
-
-      if (tanggalAkhir && item.tanggal > tanggalAkhir) {
-        return false;
-      }
-
-      if (search.trim()) {
-        const keyword = search.trim().toLowerCase();
-
-        const searchable = [
-          item.kode,
-          item.deskripsi,
-          item.kategori,
-        ].join(' ').toLowerCase();
-
-        if (!searchable.includes(keyword)) return false;
-      }
-
-      return true;
-    }).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
-  }, [
-    transactions,
-    jenisFilter,
-    statusFilter,
-    tanggalMulai,
-    tanggalAkhir,
-    search,
-  ]);
-
-  // Pagination.
   const totalPages = Math.max(
-    1,
-    Math.ceil(filteredTransactions.length / pageSize)
+  1,
+  pagination.total_pages || 1
   );
 
-  const safePage = Math.min(currentPage, totalPages);
-
-  const paginatedTransactions = filteredTransactions.slice(
-    (safePage - 1) * pageSize,
-    safePage * pageSize
-  );
+  const totalTransactions = pagination.total_data || 0;
 
   const resetFilters = () => {
     setJenisFilter('Semua Jenis');
@@ -1160,59 +1182,56 @@ function TransactionsPage() {
     setCurrentPage(1);
   };
 
-  const handleAddTransaction = (form) => {
-  const dateCode = form.tanggal.replaceAll('-', '');
+ const handleAddTransaction = async (form) => {
+  let success = false;
 
-  const nextId = Math.max(
-    0,
-    ...transactions.map((item) => item.id)
-  ) + 1;
+  // POST Pemasukan
+  if (form.jenis === 'Pemasukan') {
+    const payload = {
+      id_kategori: 3,
+      id_kunjungan: Number(form.idKunjunganRef),
+      metode_pembayaran: form.metode,
+      status_pembayaran:
+        form.status === 'Belum Lunas' ? 'Belum_Bayar' : 'Lunas',
+      tanggal_transaksi: `${form.tanggal}T00:00:00.000Z`,
+      deskripsi: form.deskripsi.trim(),
+      item_penjualan: form.detailProduk.map((item) => ({
+        id_produk: Number(item.idProduk),
+        jumlah_item: Number(item.jumlah),
+      })),
+    };
 
-  const newTransaction = {
-    id: nextId,
-    kode: `TRX-${dateCode}-${String(nextId).padStart(3, '0')}`,
-    ...form,
-  };
-
-  // Simpan transaksi ke state.
-  setTransactions((current) => [
-    newTransaction,
-    ...current,
-  ]);
-
-  // Kurangi stok jika transaksi merupakan penjualan produk.
-  if (form.detailProduk?.length) {
-    setProducts((current) =>
-      current.map((product) => {
-        const totalTerjual = form.detailProduk
-          .filter((item) => item.idProduk === product.idProduk)
-          .reduce((total, item) => total + item.jumlah, 0);
-
-        if (!totalTerjual) return product;
-
-        return {
-          ...product,
-          stok: Math.max(0, product.stok - totalTerjual),
-        };
-      })
-    );
+    success = await saveIncome(payload);
   }
+
+  // POST Pengeluaran
+  else if (form.jenis === 'Pengeluaran') {
+    const payload = {
+      id_kategori: Number(form.idKategori),
+      metode_pembayaran: form.metode,
+      total_transaksi: Number(form.nominal),
+      status_pembayaran:
+        form.status === 'Belum Lunas' ? 'Belum_Bayar' : 'Lunas',
+      tanggal_transaksi: `${form.tanggal}T00:00:00.000Z`,
+      deskripsi: form.deskripsi.trim(),
+    };
+
+    success = await saveExpense(payload);
+  }
+
+  if (!success) return;
 
   resetFilters();
   setCurrentPage(1);
   setShowAddModal(false);
 };
 
-const handleMarkAsPaid = (transactionId) => {
-  setTransactions((current) =>
-    current.map((item) =>
-      item.id === transactionId
-        ? { ...item, status: 'Lunas' }
-        : item
-    )
-  );
+const handleMarkAsPaid = async (transactionId) => {
+  const success = await settleTransaction(transactionId);
 
-  // Perbarui modal detail jika sedang menampilkan transaksi tersebut.
+  if (!success) return;
+
+  // Perbarui modal detail jika transaksi sedang dibuka.
   setSelectedTransaction((current) =>
     current?.id === transactionId
       ? { ...current, status: 'Lunas' }
@@ -1240,6 +1259,7 @@ const handleMarkAsPaid = (transactionId) => {
         <button
           type="button"
           onClick={() => setShowAddModal(true)}
+          disabled={referenceLoading}
           className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-[#18181B] hover:bg-zinc-800 text-white font-medium text-[13px] flex items-center justify-center gap-2"
         >
           <Plus className="w-4 h-4" />
@@ -1350,8 +1370,29 @@ const handleMarkAsPaid = (transactionId) => {
       </div>
 
       {/* Transaction Table */}
+      {actionError && (
+  <div className="mb-3 p-3 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-xs">
+    {actionError}
+  </div>
+)}
       <div className="bg-white rounded-xl border border-slate-200/80 overflow-hidden min-w-0">
-        {paginatedTransactions.length === 0 ? (
+        {isLoading ? (
+  <div className="p-12 text-center text-sm text-slate-500">
+    Memuat data transaksi...
+  </div>
+) : error ? (
+  <div className="p-12 text-center space-y-3">
+    <p className="text-sm text-rose-600">{error}</p>
+
+    <button
+      type="button"
+      onClick={loadTransactions}
+      className="px-3.5 py-2 rounded-lg border border-slate-200 text-sm hover:bg-slate-50"
+    >
+      Coba Lagi
+    </button>
+  </div>
+) : paginatedTransactions.length === 0 ? (
           <div className="p-12 text-center space-y-3">
             <div className="mx-auto w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
               <ReceiptText className="w-5 h-5" />
@@ -1465,11 +1506,11 @@ const handleMarkAsPaid = (transactionId) => {
             {/* Pagination */}
             <div className="px-4 sm:px-5 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-[12px] text-slate-500">
               <span>
-                {filteredTransactions.length > 0
+                {totalTransactions > 0
                   ? `${(safePage - 1) * pageSize + 1}–${Math.min(
-                      safePage * pageSize,
-                      filteredTransactions.length
-                    )} dari ${filteredTransactions.length} transaksi`
+                    safePage * pageSize,
+                    totalTransactions
+                    )} dari ${totalTransactions} transaksi`
                   : '0 transaksi'}
               </span>
 
@@ -1511,11 +1552,20 @@ const handleMarkAsPaid = (transactionId) => {
         />
       )}
   {showAddModal && (
-    <AddTransactionModal
-    products={products}
-    attendance={MOCK_ATTENDANCE}
+  <AddTransactionModal
+    products={apiProducts}
+    attendance={apiAttendance}
+    attendancePagination={attendancePagination}
+    attendanceSearchLoading={attendanceSearchLoading}
+    attendanceLoadMoreLoading={attendanceLoadMoreLoading}
+    attendanceError={attendanceError}
+    onSearchAttendance={searchAttendance}
+    onLoadMoreAttendance={loadMoreAttendance}
+    categories={apiCategories}
+    referenceError={referenceError}
     onClose={() => setShowAddModal(false)}
     onSave={handleAddTransaction}
+    isSaving={isSaving}
   />
 )}
     </div>
