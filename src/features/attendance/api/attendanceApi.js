@@ -1,18 +1,35 @@
 
 import { apiRequest } from '../../../services/apiClient';
 
-// GET: Mengambil data kunjungan untuk referensi transaksi.
-// GET: Mengambil daftar kunjungan dengan pencarian dan pagination.
+// GET: Mengambil daftar kehadiran, summary, filter, dan pagination.
 export async function getVisits(
   accessToken,
-  { page = 1, search = '' } = {}
+  {
+    page = 1,
+    search = '',
+    filter = '',
+    tanggalMulai = '',
+    tanggalAkhir = '',
+  } = {}
 ) {
   const params = new URLSearchParams();
 
   params.set('page', String(page));
 
-  if (search.trim()) {
+  if (search?.trim()) {
     params.set('search', search.trim());
+  }
+
+  if (filter && filter !== 'Semua') {
+    params.set('filter', filter);
+  }
+
+  if (tanggalMulai) {
+    params.set('tanggal_mulai', tanggalMulai);
+  }
+
+  if (tanggalAkhir) {
+    params.set('tanggal_akhir', tanggalAkhir);
   }
 
   const response = await apiRequest(
@@ -23,13 +40,32 @@ export async function getVisits(
     }
   );
 
+  const data = response.data ?? {};
+
   return {
-    visits: response.data?.visits ?? [],
-    pagination: response.data?.pagination ?? {
-      page,
-      limit: 8,
-      total_data: 0,
-      total_pages: 1,
+    summary: {
+      kunjungan_hari_ini: Number(
+        data.summary?.kunjungan_hari_ini ?? 0
+      ),
+      member: Number(data.summary?.member ?? 0),
+      non_member: Number(data.summary?.non_member ?? 0),
+      sedang_berkunjung: Number(
+        data.summary?.sedang_berkunjung ?? 0
+      ),
+    },
+
+    visits: Array.isArray(data.visits)
+      ? data.visits
+      : [],
+
+    pagination: {
+      page: Number(data.pagination?.page) || Number(page) || 1,
+      limit: Number(data.pagination?.limit) || 8,
+      total_data: Number(data.pagination?.total_data) || 0,
+      total_pages: Math.max(
+        1,
+        Number(data.pagination?.total_pages) || 1
+      ),
     },
   };
 }
