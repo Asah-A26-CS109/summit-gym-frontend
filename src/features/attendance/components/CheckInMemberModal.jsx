@@ -52,6 +52,7 @@ export default function CheckInMemberModal({
   accessToken,
   onClose,
   onSuccess,
+  onSwitchToNonMember,
 }) {
   const [members, setMembers] = useState([]);
   const [selectedMember, setSelectedMember] = useState(null);
@@ -231,8 +232,26 @@ export default function CheckInMemberModal({
               Selesai
             </button>
           </div>
-        ) : (
+               ) : (
           <>
+            {/* VISITOR CATEGORY */}
+            <div className="grid grid-cols-2 gap-1 border-b border-slate-100 bg-slate-50 p-3">
+              <button
+                type="button"
+                className="rounded-lg bg-white px-3 py-2.5 text-sm font-semibold text-slate-900 shadow-sm ring-1 ring-slate-200"
+              >
+                Member
+              </button>
+
+              <button
+                type="button"
+                onClick={onSwitchToNonMember}
+                className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-white"
+              >
+                Non-member
+              </button>
+            </div>
+
             {/* SEARCH */}
             <div className="border-b border-slate-100 p-5 sm:px-6">
               <form

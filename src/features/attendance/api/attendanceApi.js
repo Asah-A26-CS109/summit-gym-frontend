@@ -81,3 +81,41 @@ export async function checkInMember(accessToken, payload) {
 
   return response.data;
 }
+
+
+// GET: Mencari pengunjung Non-member yang pernah terdaftar.
+export async function getNonMemberVisitors(
+  accessToken,
+  search = ''
+) {
+  const params = new URLSearchParams();
+
+  if (search.trim()) {
+    params.set('search', search.trim());
+  }
+
+  const queryString = params.toString();
+  const endpoint = queryString
+    ? `/visits/non-members?${queryString}`
+    : '/visits/non-members';
+
+  const response = await apiRequest(endpoint, {
+    method: 'GET',
+    accessToken,
+  });
+
+  return Array.isArray(response.data)
+    ? response.data
+    : [];
+}
+
+// POST: Check-in Non-member sekaligus membuat transaksi.
+export async function checkInNonMember(accessToken, payload) {
+  const response = await apiRequest('/visits/non-member', {
+    method: 'POST',
+    accessToken,
+    body: payload,
+  });
+
+  return response.data;
+}

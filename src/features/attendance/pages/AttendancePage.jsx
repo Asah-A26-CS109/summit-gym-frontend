@@ -15,6 +15,7 @@ import {
 import { useAuth } from '../../authentication/hooks/useAuth';
 import { getVisits } from '../api/attendanceApi';
 import CheckInMemberModal from '../components/CheckInMemberModal';
+import CheckInNonMemberModal from '../components/CheckInNonMemberModal';
 
 // ==========================================
 // INITIAL STATE
@@ -190,7 +191,7 @@ export default function AttendancePage() {
 
   // Modal check-in (akan dikerjakan di checkpoint berikutnya).
   const [showCheckInModal, setShowCheckInModal] = useState(false);
-
+  const [checkInType, setCheckInType] = useState('member');
   const pageLoading = Boolean(accessToken) && isLoading;
 
   const pageError = !accessToken
@@ -337,7 +338,10 @@ export default function AttendancePage() {
 
         <button
           type="button"
-          onClick={() => setShowCheckInModal(true)}
+          onClick={() => {
+            setCheckInType('member');
+            setShowCheckInModal(true);
+          }}
           className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-zinc-800 sm:w-auto"
         >
           <Plus className="h-4 w-4" />
@@ -725,14 +729,25 @@ export default function AttendancePage() {
         </div>
       </div>
 
-      {/* CHECK-IN MEMBER MODAL */}
-        {showCheckInModal && (
-          <CheckInMemberModal
-            accessToken={accessToken}
-            onClose={() => setShowCheckInModal(false)}
-            onSuccess={() => setRefreshKey((key) => key + 1)}
-          />
-        )}
+      {/* CHECK-IN MEMBER */}
+{showCheckInModal && checkInType === 'member' && (
+  <CheckInMemberModal
+    accessToken={accessToken}
+    onClose={() => setShowCheckInModal(false)}
+    onSuccess={() => setRefreshKey((key) => key + 1)}
+    onSwitchToNonMember={() => setCheckInType('nonMember')}
+  />
+)}
+
+{/* CHECK-IN NON-MEMBER */}
+{showCheckInModal && checkInType === 'nonMember' && (
+  <CheckInNonMemberModal
+    accessToken={accessToken}
+    onClose={() => setShowCheckInModal(false)}
+    onSuccess={() => setRefreshKey((key) => key + 1)}
+    onSwitchToMember={() => setCheckInType('member')}
+  />
+)}
     </div>
   );
 }
