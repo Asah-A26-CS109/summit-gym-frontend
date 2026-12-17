@@ -14,6 +14,7 @@ import {
 
 import { useAuth } from '../../authentication/hooks/useAuth';
 import { getVisits } from '../api/attendanceApi';
+import CheckInMemberModal from '../components/CheckInMemberModal';
 
 // ==========================================
 // INITIAL STATE
@@ -188,7 +189,7 @@ export default function AttendancePage() {
   const [refreshKey, setRefreshKey] = useState(0);
 
   // Modal check-in (akan dikerjakan di checkpoint berikutnya).
-  const [showCheckInNotice, setShowCheckInNotice] = useState(false);
+  const [showCheckInModal, setShowCheckInModal] = useState(false);
 
   const pageLoading = Boolean(accessToken) && isLoading;
 
@@ -336,7 +337,7 @@ export default function AttendancePage() {
 
         <button
           type="button"
-          onClick={() => setShowCheckInNotice(true)}
+          onClick={() => setShowCheckInModal(true)}
           className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-[13px] font-medium text-white transition hover:bg-zinc-800 sm:w-auto"
         >
           <Plus className="h-4 w-4" />
@@ -724,53 +725,14 @@ export default function AttendancePage() {
         </div>
       </div>
 
-      {/* CHECK-IN NOTICE */}
-      {showCheckInNotice && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4"
-          onClick={() => setShowCheckInNotice(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="checkin-notice-title"
-            className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2
-                  id="checkin-notice-title"
-                  className="font-semibold text-slate-900"
-                >
-                  Check-in Pengunjung
-                </h2>
-
-                <p className="mt-2 text-sm leading-relaxed text-slate-500">
-                  Form Check-in Member dan Non-member akan kita buat pada checkpoint berikutnya.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowCheckInNotice(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                aria-label="Tutup"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowCheckInNotice(false)}
-              className="mt-5 w-full rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-800"
-            >
-              Mengerti
-            </button>
-          </div>
-        </div>
-      )}
+      {/* CHECK-IN MEMBER MODAL */}
+        {showCheckInModal && (
+          <CheckInMemberModal
+            accessToken={accessToken}
+            onClose={() => setShowCheckInModal(false)}
+            onSuccess={() => setRefreshKey((key) => key + 1)}
+          />
+        )}
     </div>
   );
 }

@@ -69,3 +69,15 @@ export async function getVisits(
     },
   };
 }
+
+
+// POST: Check-in Member
+export async function checkInMember(accessToken, payload) {
+  const response = await apiRequest('/visits/member', {
+    method: 'POST',
+    accessToken,
+    body: payload,
+  });
+
+  return response.data;
+}
