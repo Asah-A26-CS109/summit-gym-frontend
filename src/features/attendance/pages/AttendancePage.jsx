@@ -7,13 +7,17 @@ import {
   Clock3,
   Search,
   Plus,
+  LogOut,
   ChevronLeft,
   ChevronRight,
   X,
 } from 'lucide-react';
 
 import { useAuth } from '../../authentication/hooks/useAuth';
-import { getVisits } from '../api/attendanceApi';
+import {
+  getVisits,
+  checkOutVisit,
+} from '../api/attendanceApi';
 import CheckInMemberModal from '../components/CheckInMemberModal';
 import CheckInNonMemberModal from '../components/CheckInNonMemberModal';
 
@@ -192,6 +196,12 @@ export default function AttendancePage() {
   // Modal check-in (akan dikerjakan di checkpoint berikutnya).
   const [showCheckInModal, setShowCheckInModal] = useState(false);
   const [checkInType, setCheckInType] = useState('member');
+  // Check-out state
+  const [selectedVisitForCheckout, setSelectedVisitForCheckout] =
+    useState(null);
+
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
   const pageLoading = Boolean(accessToken) && isLoading;
 
   const pageError = !accessToken
@@ -312,10 +322,44 @@ export default function AttendancePage() {
     setCurrentPage(1);
   };
 
-  const handleFilterChange = (filter) => {
-    setQuickFilter(filter);
-    setCurrentPage(1);
-  };
+
+const handleFilterChange = (filter) => {
+  setQuickFilter(filter);
+  setCurrentPage(1);
+};
+
+// ==========================================
+// CHECK-OUT HANDLER
+// ==========================================
+
+const handleCheckOut = async () => {
+  if (!selectedVisitForCheckout || !accessToken || isCheckingOut) {
+    return;
+  }
+
+  setIsCheckingOut(true);
+  setCheckoutError('');
+
+  try {
+    await checkOutVisit(
+      accessToken,
+      selectedVisitForCheckout.idKunjungan
+    );
+
+    // Tutup modal setelah backend berhasil.
+    setSelectedVisitForCheckout(null);
+
+    // Refresh summary dan riwayat Attendance.
+    setRefreshKey((key) => key + 1);
+  } catch (err) {
+    setCheckoutError(
+      err.message || 'Gagal memproses Check-out.'
+    );
+  } finally {
+    setIsCheckingOut(false);
+  }
+};
+
 
   // ==========================================
   // RENDER
@@ -481,7 +525,7 @@ export default function AttendancePage() {
       {/* ATTENDANCE TABLE */}
       <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white">
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-4 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
               Riwayat Kehadiran
@@ -569,12 +613,12 @@ export default function AttendancePage() {
               <table className="w-full min-w-[850px] border-collapse text-left">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    <th className="px-5 py-3.5">Pengunjung</th>
-                    <th className="px-4 py-3.5">Kategori</th>
-                    <th className="px-4 py-3.5">Paket</th>
-                    <th className="px-4 py-3.5">Loker</th>
-                    <th className="px-4 py-3.5">Waktu Kunjungan</th>
-                    <th className="px-5 py-3.5">Status</th>
+                    <th className="px-5 py-3">Pengunjung</th>
+                    <th className="px-4 py-3">Kategori</th>
+                    <th className="px-4 py-3">Paket</th>
+                    <th className="px-4 py-3">Loker</th>
+                    <th className="px-4 py-3">Waktu Kunjungan</th>
+                    <th className="px-5 py-3">Status</th>
                   </tr>
                 </thead>
 
@@ -587,7 +631,7 @@ export default function AttendancePage() {
                         key={item.idKunjungan}
                         className="transition hover:bg-slate-50/70"
                       >
-                        <td className="px-5 py-3.5">
+                        <td className="px-5 py-3">
                           <p className="font-semibold text-slate-800">
                             {item.namaPengunjung}
                           </p>
@@ -597,19 +641,19 @@ export default function AttendancePage() {
                           </p>
                         </td>
 
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-3">
                           <VisitorBadge status={item.statusPengunjung} />
                         </td>
 
-                        <td className="px-4 py-3.5 text-slate-600">
+                        <td className="px-4 py-3 text-slate-600">
                           {item.pilihanPaket}
                         </td>
 
-                        <td className="px-4 py-3.5 text-slate-600">
+                        <td className="px-4 py-3 text-slate-600">
                           {item.nomorLoker}
                         </td>
 
-                        <td className="px-4 py-3.5">
+                        <td className="px-4 py-3">
                           <p className="font-medium text-slate-700">
                             {formatDate(item.tanggal)}
                           </p>
@@ -620,9 +664,25 @@ export default function AttendancePage() {
                           </p>
                         </td>
 
-                        <td className="px-5 py-3.5">
-                          <AttendanceStatus isActive={isActive} />
-                        </td>
+                        <td className="px-5 py-3">
+  <div className="flex flex-col items-start gap-2">
+    <AttendanceStatus isActive={isActive} />
+
+    {isActive && (
+      <button
+        type="button"
+        onClick={() => {
+          setCheckoutError('');
+          setSelectedVisitForCheckout(item);
+        }}
+        className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-600 transition hover:text-rose-800"
+      >
+        <LogOut className="h-3.5 w-3.5" />
+        Check-out
+      </button>
+    )}
+  </div>
+</td>
                       </tr>
                     );
                   })}
@@ -685,9 +745,23 @@ export default function AttendancePage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                      <AttendanceStatus isActive={isActive} />
-                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+  <AttendanceStatus isActive={isActive} />
+
+  {isActive && (
+    <button
+      type="button"
+      onClick={() => {
+        setCheckoutError('');
+        setSelectedVisitForCheckout(item);
+      }}
+      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 px-3 py-2 text-[11px] font-medium text-rose-600 transition hover:bg-rose-50"
+    >
+      <LogOut className="h-3.5 w-3.5" />
+      Check-out
+    </button>
+  )}
+</div>
                   </div>
                 );
               })}
@@ -748,6 +822,124 @@ export default function AttendancePage() {
     onSwitchToMember={() => setCheckInType('member')}
   />
 )}
+
+
+{/* CHECK-OUT CONFIRMATION MODAL */}
+{selectedVisitForCheckout && (
+  <div
+    className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-4"
+    onMouseDown={(event) => {
+      if (
+        event.target === event.currentTarget &&
+        !isCheckingOut
+      ) {
+        setSelectedVisitForCheckout(null);
+        setCheckoutError('');
+      }
+    }}
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="checkout-title"
+      className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6"
+    >
+      <div className="flex items-start gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-50">
+          <LogOut className="h-5 w-5 text-rose-600" />
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <h2
+            id="checkout-title"
+            className="text-base font-semibold text-slate-900"
+          >
+            Konfirmasi Check-out
+          </h2>
+
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">
+            Apakah kamu yakin ingin mengakhiri kunjungan pengunjung ini?
+          </p>
+        </div>
+
+        <button
+          type="button"
+          disabled={isCheckingOut}
+          onClick={() => {
+            setSelectedVisitForCheckout(null);
+            setCheckoutError('');
+          }}
+          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 disabled:opacity-40"
+          aria-label="Tutup"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+
+      <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-3">
+        <p className="text-sm font-semibold text-slate-800">
+          {selectedVisitForCheckout.namaPengunjung}
+        </p>
+
+        <p className="mt-1 text-[11px] text-slate-500">
+          ID Kunjungan: KNJ-{selectedVisitForCheckout.idKunjungan}
+        </p>
+
+        <p className="mt-1 text-[11px] text-slate-500">
+          {selectedVisitForCheckout.statusPengunjung}
+          {' · '}
+          {selectedVisitForCheckout.pilihanPaket}
+        </p>
+
+        <p className="mt-1 text-[11px] text-slate-500">
+          Check-in: {selectedVisitForCheckout.waktuCheckIn}
+        </p>
+      </div>
+
+      {checkoutError && (
+        <div
+          role="alert"
+          className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3"
+        >
+          <p className="text-xs text-rose-700">
+            {checkoutError}
+          </p>
+        </div>
+      )}
+
+      <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button
+          type="button"
+          disabled={isCheckingOut}
+          onClick={() => {
+            setSelectedVisitForCheckout(null);
+            setCheckoutError('');
+          }}
+          className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+        >
+          Batal
+        </button>
+
+        <button
+          type="button"
+          disabled={isCheckingOut}
+          onClick={handleCheckOut}
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 py-2.5 text-xs font-medium text-white hover:bg-rose-700 disabled:opacity-50"
+        >
+          {isCheckingOut ? (
+            'Memproses...'
+          ) : (
+            <>
+              <LogOut className="h-4 w-4" />
+              Ya, Check-out
+            </>
+          )}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+
     </div>
   );
 }

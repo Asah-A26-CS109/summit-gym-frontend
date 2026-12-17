@@ -119,3 +119,16 @@ export async function checkInNonMember(accessToken, payload) {
 
   return response.data;
 }
+
+// PATCH: Check-out pengunjung
+export async function checkOutVisit(accessToken, idKunjungan) {
+  const response = await apiRequest(
+    `/visits/${idKunjungan}/check-out`,
+    {
+      method: 'PATCH',
+      accessToken,
+    }
+  );
+
+  return response.data;
+}
