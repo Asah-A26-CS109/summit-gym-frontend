@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   CalendarCheck2,
   UserCheck,
@@ -56,6 +57,7 @@ function mapAttendanceItem(item) {
   return {
     idKunjungan: String(item.id_kunjungan ?? ''),
     idPengunjung: item.id_pengunjung,
+    idMembership: item.id_membership ?? null,
     namaPengunjung: item.nama_pengunjung ?? '-',
 
     statusPengunjung:
@@ -174,6 +176,7 @@ function AttendanceStatus({ isActive }) {
 // ==========================================
 
 export default function AttendancePage() {
+  const navigate = useNavigate();
   const { accessToken } = useAuth();
 
   // Data dari backend.
@@ -632,9 +635,19 @@ const handleCheckOut = async () => {
                         className="transition hover:bg-slate-50/70"
                       >
                         <td className="px-5 py-3">
-                          <p className="font-semibold text-slate-800">
-                            {item.namaPengunjung}
-                          </p>
+                          {item.statusPengunjung === 'Member' && item.idMembership ? (
+  <button
+    type="button"
+    onClick={() => navigate(`/members/${item.idMembership}`)}
+    className="text-left font-semibold text-slate-800 transition hover:text-teal-700 hover:underline"
+  >
+    {item.namaPengunjung}
+  </button>
+) : (
+  <p className="font-semibold text-slate-800">
+    {item.namaPengunjung}
+  </p>
+)}
 
                           <p className="mt-0.5 text-[10.5px] text-slate-400">
                             KNJ-{item.idKunjungan}
@@ -702,9 +715,19 @@ const handleCheckOut = async () => {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="break-words text-[13px] font-semibold text-slate-900">
-                          {item.namaPengunjung}
-                        </p>
+                        {item.statusPengunjung === 'Member' && item.idMembership ? (
+  <button
+    type="button"
+    onClick={() => navigate(`/members/${item.idMembership}`)}
+    className="break-words text-left text-[13px] font-semibold text-slate-900 hover:text-teal-700 hover:underline"
+  >
+    {item.namaPengunjung}
+  </button>
+) : (
+  <p className="break-words text-[13px] font-semibold text-slate-900">
+    {item.namaPengunjung}
+  </p>
+)}
 
                         <p className="mt-0.5 text-[10px] text-slate-400">
                           KNJ-{item.idKunjungan}
