@@ -21,6 +21,7 @@ import {
 } from '../api/attendanceApi';
 import CheckInMemberModal from '../components/CheckInMemberModal';
 import CheckInNonMemberModal from '../components/CheckInNonMemberModal';
+import NonMemberDetailModal from '../components/NonMemberDetailModal';
 
 // ==========================================
 // INITIAL STATE
@@ -204,6 +205,8 @@ export default function AttendancePage() {
     useState(null);
 
   const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [selectedNonMemberVisit, setSelectedNonMemberVisit] =
+  useState(null);
   const [checkoutError, setCheckoutError] = useState('');
   const pageLoading = Boolean(accessToken) && isLoading;
 
@@ -643,6 +646,14 @@ const handleCheckOut = async () => {
   >
     {item.namaPengunjung}
   </button>
+) : item.statusPengunjung === 'Non-member' && item.idPengunjung ? (
+  <button
+    type="button"
+    onClick={() => setSelectedNonMemberVisit(item)}
+    className="text-left font-semibold text-slate-800 transition hover:text-violet-700 hover:underline"
+  >
+    {item.namaPengunjung}
+  </button>
 ) : (
   <p className="font-semibold text-slate-800">
     {item.namaPengunjung}
@@ -720,6 +731,14 @@ const handleCheckOut = async () => {
     type="button"
     onClick={() => navigate(`/members/${item.idMembership}`)}
     className="break-words text-left text-[13px] font-semibold text-slate-900 hover:text-teal-700 hover:underline"
+  >
+    {item.namaPengunjung}
+  </button>
+) : item.statusPengunjung === 'Non-member' && item.idPengunjung ? (
+  <button
+    type="button"
+    onClick={() => setSelectedNonMemberVisit(item)}
+    className="break-words text-left text-[13px] font-semibold text-slate-900 hover:text-violet-700 hover:underline"
   >
     {item.namaPengunjung}
   </button>
@@ -843,6 +862,15 @@ const handleCheckOut = async () => {
     onClose={() => setShowCheckInModal(false)}
     onSuccess={() => setRefreshKey((key) => key + 1)}
     onSwitchToMember={() => setCheckInType('member')}
+  />
+)}
+
+{/* NON-MEMBER DETAIL MODAL */}
+{selectedNonMemberVisit && (
+  <NonMemberDetailModal
+    accessToken={accessToken}
+    visit={selectedNonMemberVisit}
+    onClose={() => setSelectedNonMemberVisit(null)}
   />
 )}
 
