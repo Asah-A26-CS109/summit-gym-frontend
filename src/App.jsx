@@ -419,7 +419,7 @@ useEffect(() => {
   // Menghubungkan navigasi Sidebar dan Topbar dengan URL.
   const handleNavigate = (screen) => {
     const routes = {
-      dashboard: '/dashboard',
+      dashboard: '/members',
       member: '/members',
       kehadiran: '/attendance',
       langganan: '/subscriptions',
@@ -456,7 +456,7 @@ useEffect(() => {
       return;
     }
 
-    navigateTo(routes[screen] || '/dashboard');
+    navigateTo(routes[screen] || '/members');
   };
 
 // Reset data riwayat ketika memilih Member lain.
@@ -627,7 +627,7 @@ const handleSaveMember = async (payload) => {
   // Reset navigasi demo.
   const handleResetDemoData = () => {
     setSelectedMember(null);
-    navigateTo('/dashboard');
+    navigateTo('/members');
   };
 
   // Keluar dari sesi aktif.

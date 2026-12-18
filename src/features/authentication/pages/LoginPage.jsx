@@ -25,7 +25,7 @@ function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [authError, setAuthError] = useState(null);
 
-  const redirectTo = location.state?.from?.pathname || '/dashboard';
+  const redirectTo = location.state?.from?.pathname || '/members';
 
   const validateAndSubmit = async (e) => {
     e.preventDefault();

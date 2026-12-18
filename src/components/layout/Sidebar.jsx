@@ -1,6 +1,7 @@
 
 import {
   LayoutDashboard,
+  ExternalLink,
   Users,
   CalendarCheck2,
   CreditCard,
@@ -22,6 +23,10 @@ export const Sidebar = ({
   user,
   onLogout,
 }) => {
+
+  const streamlitDashboardUrl =
+    (import.meta.env.VITE_STREAMLIT_URL || '').trim();
+
   const coreNavItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'member', label: 'Member', icon: Users },
@@ -66,7 +71,7 @@ export const Sidebar = ({
       <div className="flex items-center justify-between h-16 px-5 border-b border-zinc-800/80 shrink-0">
         <button
           type="button"
-          onClick={() => handleSelect('dashboard')}
+          onClick={() => handleSelect('member')}
           className="flex items-center gap-3 text-left group focus:outline-none"
         >
           <BrandMark size="md" />
@@ -95,47 +100,76 @@ export const Sidebar = ({
       <div className="flex-1 overflow-y-auto py-6 px-3.5 space-y-6">
         <nav className="space-y-1" aria-label="Navigasi Utama">
           {coreNavItems.map((item) => {
-            const Icon = item.icon;
-            const active = isNavActive(item.id);
+  const Icon = item.icon;
+  const active = item.id !== 'dashboard' && isNavActive(item.id);
 
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelect(item.id)}
-                className={`relative w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13.5px] font-medium transition-all ${
-                  active
-                    ? 'bg-zinc-800/90 text-white font-semibold'
-                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50'
-                }`}
-              >
-                {active && (
-                  <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#FDD103]" />
-                )}
+  const itemContent = (
+    <>
+      {active && (
+        <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#FDD103]" />
+      )}
 
-                <div className="flex items-center gap-3">
-                  <Icon
-                    className={`w-[18px] h-[18px] shrink-0 ${
-                      active ? 'text-[#FDD103]' : 'text-zinc-400'
-                    }`}
-                  />
-                  <span>{item.label}</span>
-                </div>
+      <div className="flex items-center gap-3">
+        <Icon
+          className={`w-[18px] h-[18px] shrink-0 ${
+            active ? 'text-[#FDD103]' : 'text-zinc-400'
+          }`}
+        />
+        <span>{item.label}</span>
+      </div>
 
-                {item.badge !== undefined && (
-                  <span
-                    className={`px-1.5 py-0.5 text-[11px] font-semibold rounded-md ${
-                      item.badgeVariant === 'amber'
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                        : 'bg-zinc-800 text-zinc-200 border border-zinc-700'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+      {item.badge !== undefined && (
+        <span
+          className={`px-1.5 py-0.5 text-[11px] font-semibold rounded-md ${
+            item.badgeVariant === 'amber'
+              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+              : 'bg-zinc-800 text-zinc-200 border border-zinc-700'
+          }`}
+        >
+          {item.badge}
+        </span>
+      )}
+            {item.id === 'dashboard' && (
+        <ExternalLink className="w-4 h-4 shrink-0 text-zinc-500" />
+      )}
+    </>
+  );
+
+  const className = `relative w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13.5px] font-medium transition-all ${
+    active
+      ? 'bg-zinc-800/90 text-white font-semibold'
+      : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50'
+  }`;
+
+  if (item.id === 'dashboard') {
+    return (
+      <a
+        key={item.id}
+        href={streamlitDashboardUrl || undefined}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={onCloseMobile}
+        aria-disabled={!streamlitDashboardUrl}
+        className={`${className} ${
+          !streamlitDashboardUrl ? 'opacity-50 pointer-events-none' : ''
+        }`}
+      >
+        {itemContent}
+      </a>
+    );
+  }
+
+  return (
+    <button
+      key={item.id}
+      type="button"
+      onClick={() => handleSelect(item.id)}
+      className={className}
+    >
+      {itemContent}
+    </button>
+  );
+})}
         </nav>
       </div>
 
