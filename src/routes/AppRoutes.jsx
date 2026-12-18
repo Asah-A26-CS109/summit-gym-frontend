@@ -110,6 +110,7 @@ function MemberDetailRoute({
   error,
   onBack,
   onEdit,
+  onUpgradeMembership,
   memberVisits = [],
   memberVisitsLoading = false,
   memberVisitsError = '',
@@ -174,6 +175,7 @@ function MemberDetailRoute({
   onMemberSubscriptionsPageChange={onMemberSubscriptionsPageChange}
   onBack={onBack}
   onEdit={onEdit}
+  onUpgradeMembership={onUpgradeMembership}
 />
   );
 }
@@ -331,6 +333,7 @@ function AppRoutes({
   onSelectMember,
   onAddMember,
   onEditMember,
+  onUpgradeMembership,
   onSaveMember,
   onCancelMemberForm,
   onResetDemoData,
@@ -477,6 +480,7 @@ function AppRoutes({
               error={detailError}
               onBack={() => onNavigate('member')}
               onEdit={onEditMember}
+              onUpgradeMembership={onUpgradeMembership}
             />
           }
         />
@@ -506,6 +510,7 @@ function AppRoutes({
         error={detailError}
         onBack={() => onNavigate('member')}
         onEdit={onEditMember}
+        onUpgradeMembership={onUpgradeMembership}
       />
 
       <MemberFormRoute

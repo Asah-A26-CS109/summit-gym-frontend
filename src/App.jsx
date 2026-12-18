@@ -12,6 +12,7 @@ import {
   getMemberSubscriptions,
   createMember,
   updateMember,
+  upgradeMembership as upgradeMembershipApi,
 } from './features/members/api/memberApi';
 
 import { getPackages } from './features/members/api/packageApi';
@@ -513,6 +514,79 @@ const resetMemberHistory = () => {
     navigateTo('/members/new');
   };
 
+  // POST: Upgrade Membership.
+const handleUpgradeMembership = async (payload) => {
+  if (!accessToken) {
+    throw new Error(
+      'Access token tidak tersedia. Silakan login kembali.'
+    );
+  }
+
+  const idMembership = Number(payload.id_membership);
+
+  if (!idMembership) {
+    throw new Error('ID Membership tidak valid.');
+  }
+
+  // Kirim request upgrade ke backend.
+  await upgradeMembershipApi(accessToken, {
+    id_membership: idMembership,
+    metode_pembayaran: payload.metode_pembayaran,
+    status_pembayaran: payload.status_pembayaran,
+  });
+
+  // Ambil ulang Detail Member, Riwayat Membership,
+  // dan daftar Member setelah upgrade berhasil.
+  const [
+    detailResult,
+    subscriptionsResult,
+    membersResult,
+  ] = await Promise.allSettled([
+    getMemberById(idMembership, accessToken),
+    getMemberSubscriptions(idMembership, accessToken, 1),
+    getMembers(accessToken, memberQuery),
+  ]);
+
+  // Refresh Detail Member.
+  if (detailResult.status === 'fulfilled') {
+    setSelectedMember(detailResult.value);
+    setDetailError('');
+  } else {
+    setDetailError(
+      'Upgrade berhasil, tetapi detail Member gagal diperbarui. Muat ulang halaman.'
+    );
+  }
+
+  // Refresh Riwayat Membership.
+  if (subscriptionsResult.status === 'fulfilled') {
+    setMemberSubscriptions(
+      subscriptionsResult.value.subscriptions
+    );
+
+    setMemberSubscriptionsPagination(
+      subscriptionsResult.value.pagination
+    );
+
+    setMemberSubscriptionsPage(1);
+    setMemberSubscriptionsError('');
+  } else {
+    setMemberSubscriptionsError(
+      'Upgrade berhasil, tetapi riwayat membership gagal diperbarui.'
+    );
+  }
+
+  // Refresh daftar Member.
+  if (membersResult.status === 'fulfilled') {
+    setMembers(membersResult.value.members);
+    setMemberPagination(membersResult.value.pagination);
+    setMembersError('');
+  } else {
+    setMembersError(
+      'Upgrade berhasil, tetapi daftar Member gagal diperbarui.'
+    );
+  }
+};
+
   // POST atau PATCH Member.
 const handleSaveMember = async (payload) => {
   if (!accessToken) {
@@ -677,6 +751,7 @@ const handleSaveMember = async (payload) => {
       onSelectMember={handleSelectMember}
       onAddMember={handleAddMember}
       onEditMember={handleEditMember}
+      onUpgradeMembership={handleUpgradeMembership}
       onSaveMember={handleSaveMember}
       onCancelMemberForm={handleCancelMemberForm}
       onResetDemoData={handleResetDemoData}
