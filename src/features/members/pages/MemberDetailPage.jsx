@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Edit3,
@@ -190,6 +191,7 @@ function MemberDetailPage({
   onOpenRenewModal = () => {},
   onCopyReminderSuccess = () => {},
 }) {
+  const navigate = useNavigate();
   const [historyTab, setHistoryTab] = useState('kunjungan');
   const [reminderModalOpen, setReminderModalOpen] = useState(false);
   const [draftText, setDraftText] = useState('');
@@ -313,7 +315,18 @@ const currentEndDate =
 
           <button
             type="button"
-            onClick={() => onOpenRenewModal(member)}
+            onClick={() =>
+  navigate('/subscriptions', {
+    state: {
+      renewMember: {
+        idMembership: member.idMembership,
+        nama: member.nama,
+        nomorKartu: member.nomorKartu || member.id,
+        paket: currentPackage,
+      },
+    },
+  })
+}
             className="px-4 py-2 rounded-lg bg-[#18181B] hover:bg-zinc-800 text-white font-medium text-[13.5px] flex items-center gap-1.5"
           >
             <CreditCard className="w-4 h-4" />
