@@ -1,7 +1,7 @@
 
 import { useState } from 'react';
 import UpgradeMembershipModal from '../components/UpgradeMembershipModal';
-import { useNavigate } from 'react-router-dom';
+import RenewMembershipModal from '../components/RenewMembershipModal';
 import {
   ArrowLeft,
   Edit3,
@@ -191,15 +191,17 @@ function MemberDetailPage({
   onBack = () => {},
   onEdit = () => {},
   onUpgradeMembership = async () => {},
+  onRenewMembership = async () => {},
+  packages = [],
   onOpenRenewModal = () => {},
   onCopyReminderSuccess = () => {},
 }) {
-  const navigate = useNavigate();
   const [historyTab, setHistoryTab] = useState('kunjungan');
   const [reminderModalOpen, setReminderModalOpen] = useState(false);
   const [draftText, setDraftText] = useState('');
   const [copied, setCopied] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  const [renewModalOpen, setRenewModalOpen] = useState(false);
 
   if (!member) {
     return (
@@ -329,18 +331,7 @@ const canUpgradeMembership =
 
           <button
             type="button"
-            onClick={() =>
-  navigate('/subscriptions', {
-    state: {
-      renewMember: {
-        idMembership: member.idMembership,
-        nama: member.nama,
-        nomorKartu: member.nomorKartu || member.id,
-        paket: currentPackage,
-      },
-    },
-  })
-}
+            onClick={() => setRenewModalOpen(true)}
             className="px-4 py-2 rounded-lg bg-[#18181B] hover:bg-zinc-800 text-white font-medium text-[13.5px] flex items-center gap-1.5"
           >
             <CreditCard className="w-4 h-4" />
@@ -644,6 +635,17 @@ const canUpgradeMembership =
     currentPackage={currentPackage}
     onClose={() => setUpgradeModalOpen(false)}
     onSubmit={onUpgradeMembership}
+  />
+)}
+
+      {/* RENEW MEMBERSHIP MODAL */}
+{renewModalOpen && (
+  <RenewMembershipModal
+    member={member}
+    currentPackage={currentPackage}
+    packages={packages}
+    onClose={() => setRenewModalOpen(false)}
+    onSubmit={onRenewMembership}
   />
 )}
 

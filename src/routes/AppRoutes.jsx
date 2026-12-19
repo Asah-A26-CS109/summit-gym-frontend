@@ -111,6 +111,8 @@ function MemberDetailRoute({
   onBack,
   onEdit,
   onUpgradeMembership,
+  onRenewMembership,
+  packages = [],
   memberVisits = [],
   memberVisitsLoading = false,
   memberVisitsError = '',
@@ -176,6 +178,8 @@ function MemberDetailRoute({
   onBack={onBack}
   onEdit={onEdit}
   onUpgradeMembership={onUpgradeMembership}
+  onRenewMembership={onRenewMembership}
+  packages={packages}
 />
   );
 }
@@ -209,10 +213,27 @@ function MemberFormRoute({
     )
     : null;
 
+  const needsDetail = Boolean(
+    id && !detailError && !Array.isArray(member?.riwayatMembership)
+  );
+
   if (
     id &&
-    (detailLoading || (membersLoading && !member))
+    (detailLoading || needsDetail || (membersLoading && !member))
   ) {
+    if (isModal) {
+      return (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-white rounded-xl border border-slate-200 shadow-2xl p-8 text-center space-y-3">
+            <div className="mx-auto h-7 w-7 rounded-full border-2 border-slate-200 border-t-zinc-900 animate-spin" />
+            <p className="text-[13px] text-slate-500">
+              Memuat data member...
+            </p>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <RouteLoading message="Memuat data member..." />
     );
@@ -334,6 +355,7 @@ function AppRoutes({
   onAddMember,
   onEditMember,
   onUpgradeMembership,
+  onRenewMembership,
   onSaveMember,
   onCancelMemberForm,
   onResetDemoData,
@@ -481,6 +503,8 @@ function AppRoutes({
               onBack={() => onNavigate('member')}
               onEdit={onEditMember}
               onUpgradeMembership={onUpgradeMembership}
+              onRenewMembership={onRenewMembership}
+              packages={packages}
             />
           }
         />
@@ -511,6 +535,8 @@ function AppRoutes({
         onBack={() => onNavigate('member')}
         onEdit={onEditMember}
         onUpgradeMembership={onUpgradeMembership}
+        onRenewMembership={onRenewMembership}
+        packages={packages}
       />
 
       <MemberFormRoute

@@ -549,7 +549,7 @@ const handleClearSelectedVisitor = () => {
 
       <p className="text-[12px] text-slate-400">
         {!isEditing && registrationMode === 'existing'
-          ? 'Pilih pengunjung yang sudah pernah terdaftar'
+          ? 'Pilih pengunjung yang sudah pernah berkunjung sebelumnya'
           : 'Identitas dan informasi kontak anggota'}
       </p>
     </div>
@@ -597,7 +597,7 @@ const handleClearSelectedVisitor = () => {
           }`}
         >
           <span className="block text-[13px] font-semibold">
-            Pengunjung Existing
+            Pernah Berkunjung
           </span>
 
           <span className={`mt-1 block text-[11px] ${
@@ -605,7 +605,7 @@ const handleClearSelectedVisitor = () => {
               ? 'text-slate-300'
               : 'text-slate-400'
           }`}>
-            Pilih data terdaftar
+            Pilih data pengunjung lama
           </span>
         </button>
       </div>
@@ -666,7 +666,7 @@ const handleClearSelectedVisitor = () => {
       ) : (
         <>
           <FormField
-            label="Cari Pengunjung Existing"
+            label="Cari Pengunjung yang Pernah Berkunjung"
             required
             error={errors.existingVisitor}
           >
@@ -1084,13 +1084,6 @@ const handleClearSelectedVisitor = () => {
             </div>
 
             <div className="p-5 space-y-4">
-              <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-100">
-                <p className="text-[12px] text-amber-800 leading-relaxed">
-                  Harga paket dan pencatatan transaksi akan mengikuti
-                  data yang diproses backend.
-                </p>
-              </div>
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   label="Metode Pembayaran"

@@ -6,6 +6,18 @@ function mapGender(gender) {
   return '';
 }
 
+function mapRiskLevel(risk) {
+  if (!risk) return null;
+
+  const normalized = String(risk).trim().toLowerCase();
+
+  if (normalized === 'rendah' || normalized === 'low') return 'Rendah';
+  if (normalized === 'sedang' || normalized === 'medium') return 'Sedang';
+  if (normalized === 'tinggi' || normalized === 'high') return 'Tinggi';
+
+  return String(risk).trim();
+}
+
 function normalizePackageName(name = '') {
   return String(name).replace(/\s+/g, '').toLowerCase();
 }
@@ -28,8 +40,7 @@ export function mapMemberListItem(apiMember) {
     tanggalBerakhir: apiMember.tanggal_akhir ?? '',
     status: apiMember.status_membership ?? 'Belum tersedia',
 
-    // Prediksi AI belum tersedia.
-    risikoAI: null,
+    risikoAI: mapRiskLevel(apiMember.risiko_ai),
   };
 }
 
@@ -83,7 +94,7 @@ export function mapMemberDetail(apiMember) {
     riwayatMembership,
     riwayatKunjungan,
 
-    risikoAI: null,
+    risikoAI: mapRiskLevel(apiMember.risiko_ai),
   };
 }
 

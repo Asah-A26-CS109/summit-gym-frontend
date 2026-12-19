@@ -16,6 +16,7 @@ import {
 } from './features/members/api/memberApi';
 
 import { getPackages } from './features/members/api/packageApi';
+import { renewSubscription as renewSubscriptionApi } from './features/subscriptions/api/subscriptionApi';
 
 import {
   mapMemberCreatePayload,
@@ -499,6 +500,9 @@ const resetMemberHistory = () => {
   // Membuka form edit.
   const handleEditMember = (member) => {
     setSelectedMember(member);
+    if (!Array.isArray(member?.riwayatMembership)) {
+      setFormDetailLoading(true);
+    }
     setFormDetailError('');
     setMemberSaveError('');
     resetMemberHistory();
@@ -583,6 +587,73 @@ const handleUpgradeMembership = async (payload) => {
   } else {
     setMembersError(
       'Upgrade berhasil, tetapi daftar Member gagal diperbarui.'
+    );
+  }
+};
+
+  // POST: Perpanjang Membership.
+const handleRenewMembership = async (payload) => {
+  if (!accessToken) {
+    throw new Error(
+      'Access token tidak tersedia. Silakan login kembali.'
+    );
+  }
+
+  const idMembership = Number(payload.id_membership);
+
+  if (!idMembership) {
+    throw new Error('ID Membership tidak valid.');
+  }
+
+  await renewSubscriptionApi(accessToken, {
+    id_membership: idMembership,
+    id_paket: Number(payload.id_paket),
+    tanggal_mulai: payload.tanggal_mulai,
+    metode_pembayaran: payload.metode_pembayaran,
+    status_pembayaran: payload.status_pembayaran,
+  });
+
+  const [
+    detailResult,
+    subscriptionsResult,
+    membersResult,
+  ] = await Promise.allSettled([
+    getMemberById(idMembership, accessToken),
+    getMemberSubscriptions(idMembership, accessToken, 1),
+    getMembers(accessToken, memberQuery),
+  ]);
+
+  if (detailResult.status === 'fulfilled') {
+    setSelectedMember(detailResult.value);
+    setDetailError('');
+  } else {
+    setDetailError(
+      'Perpanjangan berhasil, tetapi detail Member gagal diperbarui. Muat ulang halaman.'
+    );
+  }
+
+  if (subscriptionsResult.status === 'fulfilled') {
+    setMemberSubscriptions(
+      subscriptionsResult.value.subscriptions
+    );
+    setMemberSubscriptionsPagination(
+      subscriptionsResult.value.pagination
+    );
+    setMemberSubscriptionsPage(1);
+    setMemberSubscriptionsError('');
+  } else {
+    setMemberSubscriptionsError(
+      'Perpanjangan berhasil, tetapi riwayat membership gagal diperbarui.'
+    );
+  }
+
+  if (membersResult.status === 'fulfilled') {
+    setMembers(membersResult.value.members);
+    setMemberPagination(membersResult.value.pagination);
+    setMembersError('');
+  } else {
+    setMembersError(
+      'Perpanjangan berhasil, tetapi daftar Member gagal diperbarui.'
     );
   }
 };
@@ -752,6 +823,7 @@ const handleSaveMember = async (payload) => {
       onAddMember={handleAddMember}
       onEditMember={handleEditMember}
       onUpgradeMembership={handleUpgradeMembership}
+      onRenewMembership={handleRenewMembership}
       onSaveMember={handleSaveMember}
       onCancelMemberForm={handleCancelMemberForm}
       onResetDemoData={handleResetDemoData}
