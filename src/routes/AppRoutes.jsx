@@ -9,8 +9,6 @@ import {
 
 import AppLayout from '../components/layout/AppLayout';
 import PlaceholderPage from '../components/ui/PlaceholderPage';
-
-import DashboardPage from '../features/dashboard/pages/DashboardPage';
 import TransactionsPage from '../features/transactions/pages/TransactionsPage';
 import LoginPage from '../features/authentication/pages/LoginPage';
 import MemberPage from '../features/members/pages/MemberPage';
@@ -21,9 +19,8 @@ import SubscriptionPage from '../features/subscriptions/pages/SubscriptionPage';
 // Menentukan halaman aktif berdasarkan URL.
 function getCurrentScreen(pathname) {
   if (pathname === '/' || pathname === '/dashboard') {
-    return 'dashboard';
+    return 'member';
   }
-
   if (pathname === '/members') {
     return 'member';
   }
@@ -50,7 +47,7 @@ if (/^\/members\/[^/]+\/edit$/.test(pathname)) {
     '/login': 'login',
   };
 
-  return routeMap[pathname] || 'dashboard';
+  return routeMap[pathname] || 'member';
 }
 
 // Tampilan loading.
@@ -271,10 +268,9 @@ function ProtectedRoute({ isAuthenticated, children }) {
 
 function PublicOnlyRoute({ isAuthenticated, children }) {
   if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/members" replace />;
   }
-
-  return children;
+    return children;
 }
 
 function AppRoutes({
@@ -433,17 +429,15 @@ function AppRoutes({
         }
       >
         {/* Redirect halaman utama */}
-        <Route
-          index
-          element={<Navigate to="/dashboard" replace />}
-        />
+          <Route
+            index
+            element={<Navigate to="/members" replace />}
+/>
 
-        {/* Dashboard */}
+        {/* Redirect Dashboard lama ke halaman Member */}
         <Route
           path="dashboard"
-          element={
-            <DashboardPage onNavigate={onNavigate} />
-          }
+          element={<Navigate to="/members" replace />}
         />
 
         {/* Daftar Member */}
@@ -588,7 +582,7 @@ function AppRoutes({
           path="*"
           element={
             <Navigate
-              to={isAuthenticated ? '/dashboard' : '/login'}
+              to={isAuthenticated ? '/members' : '/login'}
               replace
             />
           }
