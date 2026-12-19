@@ -10,6 +10,7 @@ import {
 import AppLayout from '../components/layout/AppLayout';
 import PlaceholderPage from '../components/ui/PlaceholderPage';
 import TransactionsPage from '../features/transactions/pages/TransactionsPage';
+import AttendancePage from '../features/attendance/pages/AttendancePage';
 import LoginPage from '../features/authentication/pages/LoginPage';
 import MemberPage from '../features/members/pages/MemberPage';
 import MemberDetailPage from '../features/members/pages/MemberDetailPage';
@@ -526,15 +527,10 @@ function AppRoutes({
   }
 />
 
-        {/* Halaman lainnya */}
+        {/* Halaman Attendance */}
         <Route
           path="attendance"
-          element={
-            <PlaceholderPage
-              title="Kehadiran"
-              onBack={() => onNavigate('dashboard')}
-            />
-          }
+          element={<AttendancePage />}
         />
 
         <Route
