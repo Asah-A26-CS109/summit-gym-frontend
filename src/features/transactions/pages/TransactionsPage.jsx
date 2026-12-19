@@ -1179,6 +1179,25 @@ function TransactionsPage() {
   const handleAddTransaction = async (form) => {
     let success = false;
 
+    const now = new Date();
+    let transactionTimestamp = now.toISOString();
+
+    if (form.tanggal) {
+      const [year, month, day] = form.tanggal.split('-').map(Number);
+
+      if (year && month && day) {
+        transactionTimestamp = new Date(
+          year,
+          month - 1,
+          day,
+          now.getHours(),
+          now.getMinutes(),
+          now.getSeconds(),
+          now.getMilliseconds()
+        ).toISOString();
+      }
+    }
+
     if (form.jenis === 'Pemasukan') {
       const payload = {
         id_kategori: 3,
@@ -1186,7 +1205,7 @@ function TransactionsPage() {
         metode_pembayaran: form.metode,
         status_pembayaran:
           form.status === 'Belum Lunas' ? 'Belum_Bayar' : 'Lunas',
-        tanggal_transaksi: `${form.tanggal}T00:00:00.000Z`,
+        tanggal_transaksi: transactionTimestamp,
         deskripsi: form.deskripsi.trim(),
         item_penjualan: (form.detailProduk || []).map((item) => ({
           id_produk: Number(item.idProduk),
@@ -1202,7 +1221,7 @@ function TransactionsPage() {
         total_transaksi: Number(form.nominal),
         status_pembayaran:
           form.status === 'Belum Lunas' ? 'Belum_Bayar' : 'Lunas',
-        tanggal_transaksi: `${form.tanggal}T00:00:00.000Z`,
+        tanggal_transaksi: transactionTimestamp,
         deskripsi: form.deskripsi.trim(),
       };
 
