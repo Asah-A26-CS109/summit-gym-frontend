@@ -1,5 +1,7 @@
 
 import { useState } from 'react';
+import UpgradeMembershipModal from '../components/UpgradeMembershipModal';
+import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Edit3,
@@ -13,6 +15,7 @@ import {
   Clock,
   AlertCircle,
   Dumbbell,
+  ArrowUpRight,
 } from 'lucide-react';
 
 function formatDateIndo(dateString) {
@@ -187,13 +190,16 @@ function MemberDetailPage({
 
   onBack = () => {},
   onEdit = () => {},
+  onUpgradeMembership = async () => {},
   onOpenRenewModal = () => {},
   onCopyReminderSuccess = () => {},
 }) {
+  const navigate = useNavigate();
   const [historyTab, setHistoryTab] = useState('kunjungan');
   const [reminderModalOpen, setReminderModalOpen] = useState(false);
   const [draftText, setDraftText] = useState('');
   const [copied, setCopied] = useState(false);
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
 
   if (!member) {
     return (
@@ -241,6 +247,16 @@ const currentEndDate =
   member.tanggalBerakhir && member.tanggalBerakhir !== '-'
     ? member.tanggalBerakhir
     : currentSubscription?.tanggalBerakhir || '';
+
+// Upgrade hanya tersedia untuk paket Gym yang masih berlaku.
+const normalizedCurrentPackage = String(currentPackage)
+  .replace(/\s+/g, '')
+  .toLowerCase();
+
+const canUpgradeMembership =
+  normalizedCurrentPackage === 'gym' &&
+  ['Aktif', 'Segera Berakhir'].includes(currentStatus);    
+
 
   // Total data dari pagination backend.
   const visitTotal =
@@ -313,12 +329,35 @@ const currentEndDate =
 
           <button
             type="button"
-            onClick={() => onOpenRenewModal(member)}
+            onClick={() =>
+  navigate('/subscriptions', {
+    state: {
+      renewMember: {
+        idMembership: member.idMembership,
+        nama: member.nama,
+        nomorKartu: member.nomorKartu || member.id,
+        paket: currentPackage,
+      },
+    },
+  })
+}
             className="px-4 py-2 rounded-lg bg-[#18181B] hover:bg-zinc-800 text-white font-medium text-[13.5px] flex items-center gap-1.5"
           >
             <CreditCard className="w-4 h-4" />
             Perpanjang Membership
           </button>
+
+{canUpgradeMembership && (
+  <button
+    type="button"
+    onClick={() => setUpgradeModalOpen(true)}
+    className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3.5 py-2 text-[13.5px] font-medium text-teal-800 transition hover:bg-teal-100"
+  >
+    <ArrowUpRight className="h-4 w-4" />
+    Upgrade Paket
+  </button>
+)}
+          
         </div>
       </div>
 
@@ -597,6 +636,16 @@ const currentEndDate =
 
         </div> {/* End Right Column */}
       </div> {/* End Main Content */}
+
+      {/* UPGRADE MEMBERSHIP MODAL */}
+{upgradeModalOpen && (
+  <UpgradeMembershipModal
+    member={member}
+    currentPackage={currentPackage}
+    onClose={() => setUpgradeModalOpen(false)}
+    onSubmit={onUpgradeMembership}
+  />
+)}
 
       {/* Reminder Modal */}
       {reminderModalOpen && (

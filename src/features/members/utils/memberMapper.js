@@ -89,17 +89,34 @@ export function mapMemberDetail(apiMember) {
 
 // Mapping form ke payload POST /members.
 export function mapMemberCreatePayload(form) {
+  const membershipPayload = {
+    id_paket: Number(form.idPaket),
+    tanggal_mulai: form.tanggalMulai,
+
+    metode_pembayaran: form.payment.metodePembayaran,
+    status_pembayaran: form.payment.statusPembayaran,
+  };
+
+  // Existing visitor: gunakan ID pengunjung yang sudah tersimpan.
+  // Jangan mengirim ulang biodata karena backend melarangnya.
+  if (
+    form.idPengunjung !== undefined &&
+    form.idPengunjung !== null
+  ) {
+    return {
+      id_pengunjung: Number(form.idPengunjung),
+      ...membershipPayload,
+    };
+  }
+
+  // New visitor: kirim biodata untuk dibuat oleh backend.
   return {
     nama_pengunjung: form.nama.trim(),
     no_telp: form.telepon.trim(),
     jenis_kelamin: form.gender,
     alamat_pengunjung: form.alamat.trim(),
 
-    id_paket: Number(form.idPaket),
-    tanggal_mulai: form.tanggalMulai,
-
-    metode_pembayaran: form.payment.metodePembayaran,
-    status_pembayaran: form.payment.statusPembayaran,
+    ...membershipPayload,
   };
 }
 

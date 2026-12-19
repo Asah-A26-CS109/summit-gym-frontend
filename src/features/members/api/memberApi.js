@@ -142,3 +142,12 @@ export async function updateMember(
     body: payload,
   });
 }
+
+// POST: Upgrade paket membership ke Gym+Treadmill.
+export async function upgradeMembership(accessToken, payload) {
+  return apiRequest('/members/upgrade', {
+    method: 'POST',
+    accessToken,
+    body: payload,
+  });
+}
