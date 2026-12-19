@@ -8,9 +8,12 @@ import {
   AlertCircle,
   Info,
   X,
+  Search,
 } from 'lucide-react';
 
 import { findPackageIdByName } from '../utils/memberMapper';
+import { getNonMemberVisitors } from '../../attendance/api/attendanceApi';
+import { useAuth } from '../../authentication/hooks/useAuth';
 
 const GENDER_OPTIONS = [
   { value: 'Laki-Laki', label: 'Laki-laki' },
@@ -173,6 +176,116 @@ function MemberFormPage({
   const [form, setForm] = useState(() => getInitialForm(member));
   const [errors, setErrors] = useState({});
 
+  const { accessToken } = useAuth();
+
+// Mode pendaftaran Member.
+const [registrationMode, setRegistrationMode] = useState('baru');
+
+// Pencarian pengunjung existing.
+const [visitorSearch, setVisitorSearch] = useState('');
+const [visitorResults, setVisitorResults] = useState([]);
+const [selectedVisitor, setSelectedVisitor] = useState(null);
+const [visitorSearchLoading, setVisitorSearchLoading] = useState(false);
+const [visitorSearchError, setVisitorSearchError] = useState('');
+
+// Mencari pengunjung yang belum memiliki membership.
+useEffect(() => {
+  if (
+    isEditing ||
+    registrationMode !== 'existing' ||
+    selectedVisitor
+  ) {
+    setVisitorResults([]);
+    setVisitorSearchLoading(false);
+    return;
+  }
+
+  const keyword = visitorSearch.trim();
+
+  if (keyword.length < 2) {
+    setVisitorResults([]);
+    setVisitorSearchLoading(false);
+    setVisitorSearchError('');
+    return;
+  }
+
+  if (!accessToken) {
+    setVisitorSearchLoading(false);
+    setVisitorSearchError('Sesi login tidak tersedia. Silakan login kembali.');
+    return;
+  }
+
+  let isActive = true;
+
+  setVisitorSearchLoading(true);
+  setVisitorSearchError('');
+
+  const timer = setTimeout(async () => {
+    try {
+      const results = await getNonMemberVisitors(
+        accessToken,
+        keyword
+      );
+
+      if (isActive) {
+        setVisitorResults(
+          Array.isArray(results) ? results : []
+        );
+      }
+    } catch (error) {
+      if (isActive) {
+        setVisitorResults([]);
+        setVisitorSearchError(
+          error.message || 'Gagal mencari pengunjung.'
+        );
+      }
+    } finally {
+      if (isActive) {
+        setVisitorSearchLoading(false);
+      }
+    }
+  }, 300);
+
+  return () => {
+    isActive = false;
+    clearTimeout(timer);
+  };
+}, [
+  accessToken,
+  isEditing,
+  registrationMode,
+  selectedVisitor,
+  visitorSearch,
+]);
+
+const handleRegistrationModeChange = (mode) => {
+  setRegistrationMode(mode);
+  setSelectedVisitor(null);
+  setVisitorSearch('');
+  setVisitorResults([]);
+  setVisitorSearchError('');
+  setErrors({});
+};
+
+const handleSelectVisitor = (visitor) => {
+  setSelectedVisitor(visitor);
+  setVisitorSearch(visitor.nama_pengunjung || '');
+  setVisitorResults([]);
+  setVisitorSearchError('');
+
+  setErrors((current) => ({
+    ...current,
+    existingVisitor: undefined,
+  }));
+};
+
+const handleClearSelectedVisitor = () => {
+  setSelectedVisitor(null);
+  setVisitorSearch('');
+  setVisitorResults([]);
+  setVisitorSearchError('');
+};
+
   // Mendapatkan ID paket awal ketika membuka form edit.
   const matchedPackageId = findPackageIdByName(
     form.paket,
@@ -224,8 +337,10 @@ function MemberFormPage({
   };
 
   const validateForm = () => {
-    const nextErrors = {};
+  const nextErrors = {};
 
+  // Validasi biodata hanya untuk pengunjung baru dan edit Member.
+  if (isEditing || registrationMode === 'baru') {
     if (!form.nama.trim()) {
       nextErrors.nama = 'Nama lengkap wajib diisi.';
     }
@@ -246,40 +361,50 @@ function MemberFormPage({
     if (!form.gender) {
       nextErrors.gender = 'Jenis kelamin wajib dipilih.';
     }
+  }
 
-    // Validasi paket hanya untuk Add Member.
-if (!isEditing && (!selectedPackageId || !selectedPackage)) {
-  nextErrors.idPaket = 'Pilih paket membership.';
-}
+  // Validasi pengunjung existing.
+  if (
+    !isEditing &&
+    registrationMode === 'existing' &&
+    !selectedVisitor
+  ) {
+    nextErrors.existingVisitor =
+      'Cari dan pilih pengunjung terlebih dahulu.';
+  }
 
-// Validasi tanggal berlaku untuk Add dan Edit Member.
-if (!form.tanggalMulai) {
-  nextErrors.tanggal = 'Tanggal mulai wajib diisi.';
-} else if (!tanggalBerakhir) {
-  nextErrors.tanggal =
-    'Tanggal akhir membership tidak dapat dihitung.';
-}
+  // Validasi paket untuk pendaftaran baru.
+  if (!isEditing && (!selectedPackageId || !selectedPackage)) {
+    nextErrors.idPaket = 'Pilih paket membership.';
+  }
 
-    if (!isEditing) {
-      if (!PAYMENT_METHOD_OPTIONS.includes(form.metodePembayaran)) {
-        nextErrors.metodePembayaran =
-          'Pilih metode pembayaran.';
-      }
+  // Validasi tanggal berlaku untuk Add dan Edit Member.
+  if (!form.tanggalMulai) {
+    nextErrors.tanggal = 'Tanggal mulai wajib diisi.';
+  } else if (!tanggalBerakhir) {
+    nextErrors.tanggal =
+      'Tanggal akhir membership tidak dapat dihitung.';
+  }
 
-      if (
-        !PAYMENT_STATUS_OPTIONS.some(
-          (option) => option.value === form.statusPembayaran
-        )
-      ) {
-        nextErrors.statusPembayaran =
-          'Pilih status pembayaran.';
-      }
+  // Validasi pembayaran hanya untuk pendaftaran Member.
+  if (!isEditing) {
+    if (!PAYMENT_METHOD_OPTIONS.includes(form.metodePembayaran)) {
+      nextErrors.metodePembayaran = 'Pilih metode pembayaran.';
     }
 
-    setErrors(nextErrors);
+    if (
+      !PAYMENT_STATUS_OPTIONS.some(
+        (option) => option.value === form.statusPembayaran
+      )
+    ) {
+      nextErrors.statusPembayaran = 'Pilih status pembayaran.';
+    }
+  }
 
-    return Object.keys(nextErrors).length === 0;
-  };
+  setErrors(nextErrors);
+
+  return Object.keys(nextErrors).length === 0;
+};
 
   const handleSubmit = (event) => {
   event.preventDefault();
@@ -298,18 +423,23 @@ if (!form.tanggalMulai) {
   };
 
   if (!isEditing) {
-  payload.idPaket = Number(selectedPackageId);
-  payload.paket = selectedPackage?.nama_paket || '';
-  payload.tanggalMulai = form.tanggalMulai;
-  payload.tanggalBerakhir = tanggalBerakhir;
+    payload.idPaket = Number(selectedPackageId);
+    payload.paket = selectedPackage?.nama_paket || '';
+    payload.tanggalMulai = form.tanggalMulai;
+    payload.tanggalBerakhir = tanggalBerakhir;
 
-  payload.payment = {
-    metodePembayaran: form.metodePembayaran,
-    statusPembayaran: form.statusPembayaran,
-  };
-} else {
-  payload.tanggalMulai = form.tanggalMulai;
-}
+    payload.payment = {
+      metodePembayaran: form.metodePembayaran,
+      statusPembayaran: form.statusPembayaran,
+    };
+
+    // Existing visitor menggunakan identitas yang sudah tersimpan.
+    if (registrationMode === 'existing') {
+      payload.idPengunjung = Number(selectedVisitor.id_pengunjung);
+    }
+  } else {
+    payload.tanggalMulai = form.tanggalMulai;
+  }
 
   onSave(payload);
 };
@@ -406,103 +536,309 @@ if (!form.tanggalMulai) {
   }
 >
         {/* Personal Information */}
-        <section className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center">
-              <UserRound className="w-4 h-4 text-slate-700" />
-            </div>
+<section className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
+  <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-2.5">
+    <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center">
+      <UserRound className="w-4 h-4 text-slate-700" />
+    </div>
 
-            <div>
-              <h2 className="text-[15px] font-semibold text-slate-900">
-                Informasi Pengunjung
-              </h2>
+    <div>
+      <h2 className="text-[15px] font-semibold text-slate-900">
+        Informasi Pengunjung
+      </h2>
 
-              <p className="text-[12px] text-slate-400">
-                Identitas dan informasi kontak anggota
+      <p className="text-[12px] text-slate-400">
+        {!isEditing && registrationMode === 'existing'
+          ? 'Pilih pengunjung yang sudah pernah berkunjung sebelumnya'
+          : 'Identitas dan informasi kontak anggota'}
+      </p>
+    </div>
+  </div>
+
+  {/* PILIHAN JENIS PENDAFTARAN */}
+  {!isEditing && (
+    <div className="border-b border-slate-100 p-5">
+      <p className="mb-2 text-[13px] font-medium text-slate-700">
+        Jenis Pendaftaran
+      </p>
+
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => handleRegistrationModeChange('baru')}
+          disabled={isSaving}
+          className={`rounded-lg border px-3 py-3 text-left transition ${
+            registrationMode === 'baru'
+              ? 'border-zinc-900 bg-zinc-900 text-white'
+              : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <span className="block text-[13px] font-semibold">
+            Pengunjung Baru
+          </span>
+
+          <span className={`mt-1 block text-[11px] ${
+            registrationMode === 'baru'
+              ? 'text-slate-300'
+              : 'text-slate-400'
+          }`}>
+            Input biodata baru
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleRegistrationModeChange('existing')}
+          disabled={isSaving}
+          className={`rounded-lg border px-3 py-3 text-left transition ${
+            registrationMode === 'existing'
+              ? 'border-zinc-900 bg-zinc-900 text-white'
+              : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <span className="block text-[13px] font-semibold">
+            Pernah Berkunjung
+          </span>
+
+          <span className={`mt-1 block text-[11px] ${
+            registrationMode === 'existing'
+              ? 'text-slate-300'
+              : 'text-slate-400'
+          }`}>
+            Pilih data pengunjung lama
+          </span>
+        </button>
+      </div>
+    </div>
+  )}
+
+  {/* EXISTING VISITOR */}
+  {!isEditing && registrationMode === 'existing' ? (
+    <div className="space-y-4 p-5">
+      {selectedVisitor ? (
+        <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-teal-700">
+                Pengunjung dipilih
+              </p>
+
+              <p className="mt-1 break-words text-sm font-semibold text-slate-900">
+                {selectedVisitor.nama_pengunjung}
+              </p>
+
+              <p className="mt-1 text-xs text-slate-600">
+                {selectedVisitor.no_telp || '-'}
+              </p>
+
+              <p className="mt-1 text-[11px] text-slate-500">
+                ID Pengunjung: {selectedVisitor.id_pengunjung}
               </p>
             </div>
+
+            <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[10px] font-medium text-teal-700">
+              Terpilih
+            </span>
           </div>
 
-          <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2">
-              <FormField
-                label="Nama Lengkap"
-                required
-                error={errors.nama}
-              >
-                <input
-                  type="text"
-                  value={form.nama}
-                  onChange={(event) =>
-                    handleChange('nama', event.target.value)
-                  }
-                  placeholder="Masukkan nama lengkap"
-                  className={INPUT_CLASS}
-                  autoComplete="name"
-                  disabled={isSaving}
-                />
-              </FormField>
-            </div>
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-teal-200/70 pt-3 text-[11px] text-slate-600">
+            <span>
+              {Number(selectedVisitor.total_kunjungan) || 0} kali kunjungan
+            </span>
 
-            <FormField
-              label="Nomor Telepon"
-              required
-              error={errors.telepon}
-            >
+            <span>
+              Terakhir:{' '}
+              {formatDateIndo(
+                selectedVisitor.tanggal_kunjungan_terakhir
+              )}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleClearSelectedVisitor}
+            disabled={isSaving}
+            className="mt-3 text-xs font-semibold text-teal-800 underline underline-offset-4 hover:text-teal-950"
+          >
+            Ganti pengunjung
+          </button>
+        </div>
+      ) : (
+        <>
+          <FormField
+            label="Cari Pengunjung yang Pernah Berkunjung"
+            required
+            error={errors.existingVisitor}
+          >
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+
               <input
-                type="tel"
-                value={form.telepon}
-                onChange={(event) =>
-                  handleChange('telepon', event.target.value)
-                }
-                placeholder="081234567890"
-                className={INPUT_CLASS}
-                autoComplete="tel"
+                type="search"
+                value={visitorSearch}
+                onChange={(event) => {
+                  setVisitorSearch(event.target.value);
+                  setVisitorSearchError('');
+
+                  setErrors((current) => ({
+                    ...current,
+                    existingVisitor: undefined,
+                  }));
+                }}
+                placeholder="Ketik nama atau nomor telepon..."
+                className={`${INPUT_CLASS} pl-10`}
                 disabled={isSaving}
               />
-            </FormField>
-
-            <FormField
-              label="Jenis Kelamin"
-              required
-              error={errors.gender}
-            >
-              <select
-                value={form.gender}
-                onChange={(event) =>
-                  handleChange('gender', event.target.value)
-                }
-                className={INPUT_CLASS}
-                disabled={isSaving}
-              >
-                {GENDER_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </FormField>
-
-            <div className="sm:col-span-2">
-              <FormField
-                label="Alamat"
-                required
-                error={errors.alamat}
-              >
-                <textarea
-                  rows={3}
-                  value={form.alamat}
-                  onChange={(event) =>
-                    handleChange('alamat', event.target.value)
-                  }
-                  placeholder="Masukkan alamat domisili"
-                  className={`${INPUT_CLASS} resize-y`}
-                  disabled={isSaving}
-                />
-              </FormField>
             </div>
-          </div>
-        </section>
+          </FormField>
+
+          {visitorSearchLoading && (
+            <p className="text-xs text-slate-500">
+              Mencari pengunjung...
+            </p>
+          )}
+
+          {visitorSearchError && (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+              {visitorSearchError}
+            </div>
+          )}
+
+          {!visitorSearchLoading &&
+            !visitorSearchError &&
+            visitorSearch.trim().length >= 2 &&
+            visitorResults.length === 0 && (
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-center">
+                <p className="text-xs text-slate-500">
+                  Pengunjung tidak ditemukan.
+                </p>
+              </div>
+            )}
+
+          {visitorResults.length > 0 && (
+            <div className="max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white">
+              {visitorResults.map((visitor) => (
+                <button
+                  key={visitor.id_pengunjung}
+                  type="button"
+                  onClick={() => handleSelectVisitor(visitor)}
+                  disabled={isSaving}
+                  className="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-3.5 py-3 text-left transition last:border-0 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-[13px] font-medium text-slate-900">
+                      {visitor.nama_pengunjung}
+                    </span>
+
+                    <span className="mt-0.5 block text-[11px] text-slate-500">
+                      {visitor.no_telp || 'Tanpa nomor telepon'}
+                    </span>
+
+                    <span className="mt-0.5 block text-[10px] text-slate-400">
+                      ID {visitor.id_pengunjung}
+                      {' · '}
+                      {Number(visitor.total_kunjungan) || 0} kunjungan
+                    </span>
+                  </span>
+
+                  <span className="shrink-0 text-xs font-medium text-zinc-700">
+                    Pilih
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <p className="text-[11px] leading-relaxed text-slate-400">
+            Hanya pengunjung non-member yang tersedia untuk dipilih.
+            Data biodata akan menggunakan informasi yang sudah tersimpan.
+          </p>
+        </>
+      )}
+    </div>
+  ) : (
+    /* NEW VISITOR OR EDIT MEMBER */
+    <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
+      <div className="sm:col-span-2">
+        <FormField
+          label="Nama Lengkap"
+          required
+          error={errors.nama}
+        >
+          <input
+            type="text"
+            value={form.nama}
+            onChange={(event) =>
+              handleChange('nama', event.target.value)
+            }
+            placeholder="Masukkan nama lengkap"
+            className={INPUT_CLASS}
+            autoComplete="name"
+            disabled={isSaving}
+          />
+        </FormField>
+      </div>
+
+      <FormField
+        label="Nomor Telepon"
+        required
+        error={errors.telepon}
+      >
+        <input
+          type="tel"
+          value={form.telepon}
+          onChange={(event) =>
+            handleChange('telepon', event.target.value)
+          }
+          placeholder="081234567890"
+          className={INPUT_CLASS}
+          autoComplete="tel"
+          disabled={isSaving}
+        />
+      </FormField>
+
+      <FormField
+        label="Jenis Kelamin"
+        required
+        error={errors.gender}
+      >
+        <select
+          value={form.gender}
+          onChange={(event) =>
+            handleChange('gender', event.target.value)
+          }
+          className={INPUT_CLASS}
+          disabled={isSaving}
+        >
+          {GENDER_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </FormField>
+
+      <div className="sm:col-span-2">
+        <FormField
+          label="Alamat"
+          required
+          error={errors.alamat}
+        >
+          <textarea
+            rows={3}
+            value={form.alamat}
+            onChange={(event) =>
+              handleChange('alamat', event.target.value)
+            }
+            placeholder="Masukkan alamat domisili"
+            className={`${INPUT_CLASS} resize-y`}
+            disabled={isSaving}
+          />
+        </FormField>
+      </div>
+    </div>
+  )}
+</section>
 
         {/* Membership Information */}
         <section className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
@@ -748,13 +1084,6 @@ if (!form.tanggalMulai) {
             </div>
 
             <div className="p-5 space-y-4">
-              <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-100">
-                <p className="text-[12px] text-amber-800 leading-relaxed">
-                  Harga paket dan pencatatan transaksi akan mengikuti
-                  data yang diproses backend.
-                </p>
-              </div>
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   label="Metode Pembayaran"

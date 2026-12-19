@@ -2,7 +2,7 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ChevronLeft,
@@ -239,6 +239,7 @@ function SummaryCard({ label, count, icon, tone }) {
 
 function SubscriptionPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const {
     query,
     subscriptions,
@@ -350,6 +351,33 @@ function SubscriptionPage() {
     setRenewPaymentMethod('Cash');
     setRenewPaymentStatus('Lunas');
   };
+
+  // Membuka modal Renewal jika navigasi berasal dari Detail Member.
+useEffect(() => {
+  const memberToRenew = location.state?.renewMember;
+
+  if (
+    !memberToRenew ||
+    packagesLoading ||
+    monthlyPackages.length === 0
+  ) {
+    return;
+  }
+
+  openRenewModal(memberToRenew);
+
+  // Hapus navigation state agar modal tidak terbuka ulang.
+  navigate(location.pathname, {
+    replace: true,
+    state: null,
+  });
+}, [
+  location.state,
+  location.pathname,
+  navigate,
+  packagesLoading,
+  monthlyPackages.length,
+]);
 
   const closeRenewModal = () => {
     setRenewTarget(null);
