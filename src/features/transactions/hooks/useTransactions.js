@@ -165,204 +165,201 @@ const loadTransactions = useCallback(async () => {
 
   // Mengambil produk, kunjungan, dan kategori untuk form.
   const loadReferenceData = useCallback(async () => {
-    if (!accessToken) return;
-
-    setReferenceLoading(true);
-    setReferenceError('');
-
-    const results = await Promise.allSettled([
-      getProducts(accessToken),
-      getVisits(accessToken, { page: 1 }),
-      getTransactionCategories(accessToken),
-    ]);
-
-    const errors = [];
-
-    // Produk.
-    if (results[0].status === 'fulfilled') {
-      const productList = results[0].value;
-
-      setProducts(
-        Array.isArray(productList)
-          ? productList.map(mapProductListItem)
-          : []
-      );
-    } else {
-      setProducts([]);
-      errors.push(
-        results[0].reason?.message || 'Gagal mengambil data produk.'
-      );
-    }
-
-    // Kunjungan.
-if (results[1].status === 'fulfilled') {
-  const visitResult = results[1].value;
-  const visitList = Array.isArray(visitResult?.visits)
-    ? visitResult.visits
-    : [];
-
-  setAttendance(
-    visitList.map(mapAttendanceListItem)
-  );
-
-  setAttendancePagination({
-    page: Number(visitResult?.pagination?.page) || 1,
-    limit: Number(visitResult?.pagination?.limit) || 8,
-    total_data: Number(visitResult?.pagination?.total_data) || 0,
-    total_pages: Math.max(
-      1,
-      Number(visitResult?.pagination?.total_pages) || 1
-    ),
-  });
-
-  setAttendanceError('');
-} else {
-  setAttendance([]);
-  setAttendancePagination(INITIAL_ATTENDANCE_PAGINATION);
-
-  errors.push(
-    results[1].reason?.message || 'Gagal mengambil data kunjungan.'
-  );
-}
-
-    // Kategori transaksi.
-    if (results[2].status === 'fulfilled') {
-      const categoryList = results[2].value;
-
-      setCategories(
-        Array.isArray(categoryList)
-          ? categoryList.map(mapTransactionCategory)
-          : []
-      );
-    } else {
-      setCategories([]);
-      errors.push(
-        results[2].reason?.message || 'Gagal mengambil kategori transaksi.'
-      );
-    }
-
-    setReferenceError(errors.join(' '));
-    setReferenceLoading(false);
-  }, [accessToken]);
-
-  // Mencari kunjungan berdasarkan nama pengunjung atau nomor loker.
-const searchAttendance = useCallback(async (keyword = '') => {
   if (!accessToken) return;
 
-  const requestId = ++attendanceRequestId.current;
+  setReferenceLoading(true);
+  setReferenceError('');
 
-  setAttendanceSearchLoading(true);
-  setAttendanceError('');
-  setAttendanceSearchQuery(keyword);
+  const results = await Promise.allSettled([
+    getProducts(accessToken),
+    getTransactionCategories(accessToken),
+  ]);
 
-  try {
-    const result = await getVisits(accessToken, {
-      page: 1,
-      search: keyword,
-    });
+  const errors = [];
 
-    // Abaikan response pencarian lama.
-    if (requestId !== attendanceRequestId.current) return;
+  // Produk
+  if (results[0].status === 'fulfilled') {
+    const productList = results[0].value;
 
-    const visitList = Array.isArray(result?.visits)
-      ? result.visits.map(mapAttendanceListItem)
-      : [];
-
-    setAttendance(visitList);
-
-    setAttendancePagination({
-      page: Number(result?.pagination?.page) || 1,
-      limit: Number(result?.pagination?.limit) || 8,
-      total_data: Number(result?.pagination?.total_data) || 0,
-      total_pages: Math.max(
-        1,
-        Number(result?.pagination?.total_pages) || 1
-      ),
-    });
-  } catch (err) {
-    if (requestId !== attendanceRequestId.current) return;
-
-    setAttendance([]);
-    setAttendanceError(
-      err.message || 'Gagal mencari data pengunjung.'
+    setProducts(
+      Array.isArray(productList)
+        ? productList.map(mapProductListItem)
+        : []
     );
-  } finally {
-    if (requestId === attendanceRequestId.current) {
-      setAttendanceSearchLoading(false);
-    }
+  } else {
+    setProducts([]);
+    errors.push(
+      results[0].reason?.message ||
+      'Gagal mengambil data produk.'
+    );
   }
+
+  // Kategori transaksi
+  if (results[1].status === 'fulfilled') {
+    const categoryList = results[1].value;
+
+    setCategories(
+      Array.isArray(categoryList)
+        ? categoryList.map(mapTransactionCategory)
+        : []
+    );
+  } else {
+    setCategories([]);
+    errors.push(
+      results[1].reason?.message ||
+      'Gagal mengambil kategori transaksi.'
+    );
+  }
+
+  // Kunjungan baru diambil ketika dropdown dibuka,
+  // dengan filter tanggal transaksi.
+  setAttendance([]);
+  setAttendancePagination(INITIAL_ATTENDANCE_PAGINATION);
+  setAttendanceSearchQuery('');
+  setAttendanceError('');
+
+  setReferenceError(errors.join(' '));
+  setReferenceLoading(false);
 }, [accessToken]);
 
-// Mengambil halaman berikutnya dari hasil pencarian.
-const loadMoreAttendance = useCallback(async () => {
-  if (
-    !accessToken ||
-    attendanceSearchLoading ||
-    attendanceLoadMoreLoading ||
-    attendancePagination.page >= attendancePagination.total_pages
-  ) {
-    return;
-  }
+  // Mencari kunjungan berdasarkan nama pengunjung atau nomor loker.
+const searchAttendance = useCallback(
+  async (keyword = '', visitDate = '') => {
+    if (!accessToken) return;
 
-  const requestId = ++attendanceRequestId.current;
-  const nextPage = attendancePagination.page + 1;
+    const requestId = ++attendanceRequestId.current;
 
-  setAttendanceLoadMoreLoading(true);
-  setAttendanceError('');
-
-  try {
-    const result = await getVisits(accessToken, {
-      page: nextPage,
-      search: attendanceSearchQuery,
-    });
-
-    // Abaikan response jika pencarian sudah berubah.
-    if (requestId !== attendanceRequestId.current) return;
-
-    const nextVisits = Array.isArray(result?.visits)
-      ? result.visits.map(mapAttendanceListItem)
-      : [];
-
-    setAttendance((current) => {
-      const existingIds = new Set(
-        current.map((visit) => visit.idKunjungan)
+    if (!visitDate) {
+      setAttendance([]);
+      setAttendancePagination(INITIAL_ATTENDANCE_PAGINATION);
+      setAttendanceError(
+        'Pilih tanggal transaksi terlebih dahulu.'
       );
-
-      return [
-        ...current,
-        ...nextVisits.filter(
-          (visit) => !existingIds.has(visit.idKunjungan)
-        ),
-      ];
-    });
-
-    setAttendancePagination({
-      page: Number(result?.pagination?.page) || nextPage,
-      limit: Number(result?.pagination?.limit) || 8,
-      total_data: Number(result?.pagination?.total_data) || 0,
-      total_pages: Math.max(
-        1,
-        Number(result?.pagination?.total_pages) || 1
-      ),
-    });
-  } catch (err) {
-    if (requestId !== attendanceRequestId.current) return;
-
-    setAttendanceError(
-      err.message || 'Gagal mengambil kunjungan berikutnya.'
-    );
-  } finally {
-    if (requestId === attendanceRequestId.current) {
-      setAttendanceLoadMoreLoading(false);
+      return;
     }
-  }
-}, [
-  accessToken,
-  attendancePagination,
-  attendanceSearchQuery,
-  attendanceSearchLoading,
-  attendanceLoadMoreLoading,
-]);
+
+    setAttendanceSearchLoading(true);
+    setAttendanceLoadMoreLoading(false);
+    setAttendanceError('');
+    setAttendanceSearchQuery(keyword);
+
+    try {
+      const result = await getVisits(accessToken, {
+        page: 1,
+        search: keyword,
+        tanggalMulai: visitDate,
+        tanggalAkhir: visitDate,
+      });
+
+      if (requestId !== attendanceRequestId.current) return;
+
+      const visitList = Array.isArray(result?.visits)
+        ? result.visits.map(mapAttendanceListItem)
+        : [];
+
+      setAttendance(visitList);
+
+      setAttendancePagination({
+        page: Number(result?.pagination?.page) || 1,
+        limit: Number(result?.pagination?.limit) || 8,
+        total_data: Number(result?.pagination?.total_data) || 0,
+        total_pages: Math.max(
+          1,
+          Number(result?.pagination?.total_pages) || 1
+        ),
+      });
+    } catch (err) {
+      if (requestId !== attendanceRequestId.current) return;
+
+      setAttendance([]);
+      setAttendancePagination(INITIAL_ATTENDANCE_PAGINATION);
+      setAttendanceError(
+        err.message || 'Gagal mencari data pengunjung.'
+      );
+    } finally {
+      if (requestId === attendanceRequestId.current) {
+        setAttendanceSearchLoading(false);
+      }
+    }
+  },
+  [accessToken]
+);
+
+// Mengambil halaman berikutnya dari hasil pencarian.
+const loadMoreAttendance = useCallback(
+  async (visitDate = '', keyword = attendanceSearchQuery) => {
+    if (
+      !accessToken ||
+      !visitDate ||
+      attendanceSearchLoading ||
+      attendanceLoadMoreLoading ||
+      attendancePagination.page >= attendancePagination.total_pages
+    ) {
+      return;
+    }
+
+    const requestId = ++attendanceRequestId.current;
+    const nextPage = attendancePagination.page + 1;
+
+    setAttendanceLoadMoreLoading(true);
+    setAttendanceError('');
+
+    try {
+      const result = await getVisits(accessToken, {
+        page: nextPage,
+        search: keyword,
+        tanggalMulai: visitDate,
+        tanggalAkhir: visitDate,
+      });
+
+      if (requestId !== attendanceRequestId.current) return;
+
+      const nextVisits = Array.isArray(result?.visits)
+        ? result.visits.map(mapAttendanceListItem)
+        : [];
+
+      setAttendance((current) => {
+        const existingIds = new Set(
+          current.map((visit) => visit.idKunjungan)
+        );
+
+        return [
+          ...current,
+          ...nextVisits.filter(
+            (visit) => !existingIds.has(visit.idKunjungan)
+          ),
+        ];
+      });
+
+      setAttendancePagination({
+        page: Number(result?.pagination?.page) || nextPage,
+        limit: Number(result?.pagination?.limit) || 8,
+        total_data: Number(result?.pagination?.total_data) || 0,
+        total_pages: Math.max(
+          1,
+          Number(result?.pagination?.total_pages) || 1
+        ),
+      });
+    } catch (err) {
+      if (requestId !== attendanceRequestId.current) return;
+
+      setAttendanceError(
+        err.message || 'Gagal mengambil kunjungan berikutnya.'
+      );
+    } finally {
+      if (requestId === attendanceRequestId.current) {
+        setAttendanceLoadMoreLoading(false);
+      }
+    }
+  },
+  [
+    accessToken,
+    attendancePagination,
+    attendanceSearchQuery,
+    attendanceSearchLoading,
+    attendanceLoadMoreLoading,
+  ]
+);
 
   // Mengambil transaksi saat halaman atau filter berubah.
   useEffect(() => {

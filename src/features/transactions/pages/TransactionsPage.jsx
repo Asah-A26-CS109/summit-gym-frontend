@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from 'react';
 import {
   Plus,
@@ -20,11 +19,7 @@ import {
 
 import { useTransactions } from '../hooks/useTransactions';
 
-const PAYMENT_METHODS = [
-  'Cash',
-  'Transfer',
-  'QRIS',
-];
+const PAYMENT_METHODS = ['Cash', 'Transfer', 'QRIS'];
 
 const formatCurrency = (value) =>
   new Intl.NumberFormat('id-ID', {
@@ -116,7 +111,6 @@ function StatusBadge({ status }) {
   );
 }
 
-
 function TransactionModal({ transaction, onClose }) {
   if (!transaction) return null;
 
@@ -132,7 +126,6 @@ function TransactionModal({ transaction, onClose }) {
         className="bg-white w-full max-w-xl rounded-2xl shadow-xl max-h-[90vh] overflow-y-auto"
         onClick={(event) => event.stopPropagation()}
       >
-        {/* Header */}
         <div className="flex justify-between items-center px-5 py-4 border-b border-slate-100">
           <div>
             <h2
@@ -158,7 +151,6 @@ function TransactionModal({ transaction, onClose }) {
         </div>
 
         <div className="p-5 space-y-4">
-          {/* Summary */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
             <div>
               <p className="text-xs text-slate-500">
@@ -176,7 +168,6 @@ function TransactionModal({ transaction, onClose }) {
             </div>
           </div>
 
-          {/* Informasi transaksi */}
           <div className="space-y-3 text-[13px]">
             {[
               ['Tanggal', formatDate(transaction.tanggal)],
@@ -200,7 +191,6 @@ function TransactionModal({ transaction, onClose }) {
             ))}
           </div>
 
-          {/* Detail item produk */}
           {transaction.detailProduk?.length > 0 && (
             <div className="pt-3 border-t border-slate-200">
               <h3 className="text-[13px] font-semibold text-slate-800 mb-3">
@@ -244,32 +234,39 @@ function TransactionModal({ transaction, onClose }) {
             </div>
           )}
 
-{/* Informasi Pengunjung */}
-{transaction.jenis === 'Pemasukan' && (
-  <div className="pt-3 border-t border-slate-200 space-y-3 text-[13px]">
-    <h3 className="font-semibold text-slate-800">
-      Informasi Pengunjung
-    </h3>
+          {transaction.jenis === 'Pemasukan' && (
+            <div className="pt-3 border-t border-slate-200 space-y-3 text-[13px]">
+              <h3 className="font-semibold text-slate-800">
+                Informasi Pengunjung
+              </h3>
 
-    {[
-      ['ID Kunjungan', transaction.idKunjunganRef
-        ? `#${transaction.idKunjunganRef}`
-        : '-'],
-      ['Nama Pengunjung', transaction.namaPengunjungRef || '-'],
-      ['Waktu Check-in', transaction.waktuCheckIn || '-'],
-    ].map(([label, value]) => (
-      <div key={label} className="flex justify-between gap-4">
-        <span className="text-slate-500">{label}</span>
-        <span className="font-medium text-slate-800 text-right">
-          {value}
-        </span>
-      </div>
-    ))}
-  </div>
-)}
+              {[
+                [
+                  'ID Kunjungan',
+                  transaction.idKunjunganRef
+                    ? `#${transaction.idKunjunganRef}`
+                    : '-',
+                ],
+                [
+                  'Nama Pengunjung',
+                  transaction.namaPengunjungRef || '-',
+                ],
+                [
+                  'Waktu Check-in',
+                  transaction.waktuCheckIn || '-',
+                ],
+              ].map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-4">
+                  <span className="text-slate-500">{label}</span>
+                  <span className="font-medium text-slate-800 text-right">
+                    {value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Footer */}
         <div className="px-5 py-4 bg-slate-50 flex justify-end">
           <button
             type="button"
@@ -300,35 +297,37 @@ function AddTransactionModal({
   referenceError = '',
 }) {
   const [form, setForm] = useState({
-  tanggal: getTodayDate(),
-  jenis: 'Pemasukan',
-  kategori: 'Penjualan Produk',
-  deskripsi: '',
-  nominalManual: '225000',
-  metode: 'Cash',
-  status: 'Lunas',
-  idKunjunganRef: '',
-});
+    tanggal: getTodayDate(),
+    jenis: 'Pemasukan',
+    kategori: 'Penjualan Produk',
+    deskripsi: '',
+    nominalManual: '225000',
+    metode: 'Cash',
+    status: 'Lunas',
+    idKunjunganRef: '',
+  });
 
   const [lineItems, setLineItems] = useState(() => {
-  const firstAvailableProduct = products.find(
-    (product) => product.stok > 0
-  );
+    const firstAvailableProduct = products.find(
+      (product) => product.stok > 0
+    );
 
-  return firstAvailableProduct
-    ? [
-        {
-          idProduk: firstAvailableProduct.idProduk,
-          jumlah: 1,
-        },
-      ]
-    : [];
-});
+    return firstAvailableProduct
+      ? [
+          {
+            idProduk: firstAvailableProduct.idProduk,
+            jumlah: 1,
+          },
+        ]
+      : [];
+  });
+
   const [formError, setFormError] = useState('');
   const [attendanceSearch, setAttendanceSearch] = useState('');
   const [isAttendanceDropdownOpen, setIsAttendanceDropdownOpen] =
-  useState(false);
+    useState(false);
   const [selectedAttendance, setSelectedAttendance] = useState(null);
+
   useEffect(() => {
   if (
     form.jenis !== 'Pemasukan' ||
@@ -338,44 +337,46 @@ function AddTransactionModal({
   }
 
   const timeoutId = setTimeout(() => {
-    onSearchAttendance(attendanceSearch);
+    onSearchAttendance(attendanceSearch, form.tanggal);
   }, 350);
 
   return () => clearTimeout(timeoutId);
-  }, [
+}, [
   attendanceSearch,
   isAttendanceDropdownOpen,
   form.jenis,
+  form.tanggal,
   onSearchAttendance,
-  ]);
+]);
+
   const availableCategories = transactionCategories.filter(
-  (category) =>
-    form.jenis === 'Pemasukan'
-      ? Number(category.idKategori) === 3
-      : category.jenisTransaksi === 'Pengeluaran'
+    (category) =>
+      form.jenis === 'Pemasukan'
+        ? Number(category.idKategori) === 3
+        : category.jenisTransaksi === 'Pengeluaran'
   );
 
   const selectedCategoryName = availableCategories.some(
     (category) => category.namaKategori === form.kategori
   )
-  ? form.kategori
-  : availableCategories[0]?.namaKategori ?? '';
+    ? form.kategori
+    : availableCategories[0]?.namaKategori ?? '';
 
   const selectedCategory = availableCategories.find(
     (category) => category.namaKategori === selectedCategoryName
   ) ?? null;
 
   const isProductSale =
-  form.jenis === 'Pemasukan' &&
-  selectedCategory?.namaKategori === 'Penjualan Produk';
+    form.jenis === 'Pemasukan' &&
+    selectedCategory?.namaKategori === 'Penjualan Produk';
+
   const inputClass =
     'w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-[13px] text-slate-800 outline-none focus:border-zinc-800';
 
-  // Menghitung subtotal setiap produk.
   const computedLineItems = useMemo(() => {
     return lineItems.map((row) => {
       const product = products.find(
-         (item) => String(item.idProduk) === String(row.idProduk)
+        (item) => String(item.idProduk) === String(row.idProduk)
       );
 
       const jumlah = Math.max(1, Number(row.jumlah) || 1);
@@ -405,28 +406,26 @@ function AddTransactionModal({
     setFormError('');
   };
 
-  // Mengubah jenis transaksi sekaligus kategorinya.
   const handleJenisChange = (jenis) => {
-  const defaultCategory = transactionCategories.find(
-    (category) =>
-      jenis === 'Pemasukan'
-        ? Number(category.idKategori) === 3
-        : category.jenisTransaksi === 'Pengeluaran'
-  );
+    const defaultCategory = transactionCategories.find(
+      (category) =>
+        jenis === 'Pemasukan'
+          ? Number(category.idKategori) === 3
+          : category.jenisTransaksi === 'Pengeluaran'
+    );
 
-  setForm((current) => ({
-    ...current,
-    jenis,
-    kategori: defaultCategory?.namaKategori ?? '',
-    nominalManual: jenis === 'Pemasukan' ? '225000' : '100000',
-    idKunjunganRef:
-      jenis === 'Pemasukan' ? current.idKunjunganRef : '',
-  }));
+    setForm((current) => ({
+      ...current,
+      jenis,
+      kategori: defaultCategory?.namaKategori ?? '',
+      nominalManual: jenis === 'Pemasukan' ? '225000' : '100000',
+      idKunjunganRef:
+        jenis === 'Pemasukan' ? current.idKunjunganRef : '',
+    }));
 
-  setFormError('');
-};
+    setFormError('');
+  };
 
-  // Menambah baris produk.
   const handleAddLineItem = () => {
     const availableProduct = products.find(
       (product) => product.stok > 0
@@ -443,11 +442,11 @@ function AddTransactionModal({
     ]);
   };
 
-  // Mengubah produk pada baris tertentu.
   const handleProductChange = (index, idProduk) => {
     const selectedProduct = products.find(
       (product) => String(product.idProduk) === String(idProduk)
     );
+
     setLineItems((current) =>
       current.map((row, i) => {
         if (i !== index) return row;
@@ -456,8 +455,8 @@ function AddTransactionModal({
           ...row,
           idProduk: selectedProduct?.idProduk ?? Number(idProduk),
           jumlah: Math.min(
-          row.jumlah,
-          selectedProduct?.stok || 1
+            row.jumlah,
+            selectedProduct?.stok || 1
           ),
         };
       })
@@ -466,7 +465,6 @@ function AddTransactionModal({
     setFormError('');
   };
 
-  // Mengubah jumlah produk.
   const handleQuantityChange = (index, value) => {
     setLineItems((current) =>
       current.map((row, i) => {
@@ -492,7 +490,6 @@ function AddTransactionModal({
     setFormError('');
   };
 
-  // Menghapus baris produk.
   const handleRemoveLineItem = (index) => {
     if (lineItems.length <= 1) return;
 
@@ -501,7 +498,6 @@ function AddTransactionModal({
     );
   };
 
-  // Validasi dan penyimpanan.
   const handleSubmit = (event) => {
     event.preventDefault();
     setFormError('');
@@ -534,8 +530,6 @@ function AddTransactionModal({
         return;
       }
 
-      // Validasi stok kumulatif jika produk yang sama
-      // dimasukkan pada beberapa baris.
       const quantityByProduct = {};
 
       computedLineItems.forEach((item) => {
@@ -577,15 +571,15 @@ function AddTransactionModal({
       metode: form.metode,
       status: form.status,
       idKunjunganRef: form.jenis === 'Pemasukan'
-      ? form.idKunjunganRef || undefined
-      : undefined,
+        ? form.idKunjunganRef || undefined
+        : undefined,
       namaPengunjungRef:
-      form.jenis === 'Pemasukan'
-      ? selectedAttendance?.namaPengunjung || ''
-      : '',
+        form.jenis === 'Pemasukan'
+          ? selectedAttendance?.namaPengunjung || ''
+          : '',
       detailProduk: isProductSale
-      ? computedLineItems
-      : undefined,
+        ? computedLineItems
+        : undefined,
     });
   };
 
@@ -601,7 +595,6 @@ function AddTransactionModal({
         className="bg-white w-full max-w-3xl rounded-2xl shadow-xl max-h-[90vh] overflow-y-auto"
         onClick={(event) => event.stopPropagation()}
       >
-        {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <div>
             <h2
@@ -627,8 +620,6 @@ function AddTransactionModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
-
-          {/* Error */}
           {formError && (
             <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 flex items-center gap-2 text-rose-700 text-xs">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -642,7 +633,6 @@ function AddTransactionModal({
             </div>
           )}
 
-          {/* Tanggal, Jenis, Kategori */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1.5">
@@ -653,9 +643,19 @@ function AddTransactionModal({
                 required
                 type="date"
                 value={form.tanggal}
-                onChange={(event) =>
-                  handleChange('tanggal', event.target.value)
-                }
+                onChange={(event) => {
+                  const nextDate = event.target.value;
+
+                  setForm((current) => ({
+                    ...current,
+                    tanggal: nextDate,
+                    idKunjunganRef: '',
+                  }));
+
+                  setSelectedAttendance(null);
+                  setAttendanceSearch('');
+                  setFormError('');
+                }}
                 className={inputClass}
               />
             </div>
@@ -695,13 +695,12 @@ function AddTransactionModal({
                     value={category.namaKategori}
                   >
                     {category.namaKategori}
-                    </option>
-                  ))}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
 
-          {/* Deskripsi */}
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1.5">
               Deskripsi Transaksi <span className="text-rose-500">*</span>
@@ -719,7 +718,6 @@ function AddTransactionModal({
             />
           </div>
 
-          {/* Rincian Penjualan Produk */}
           {isProductSale ? (
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -748,8 +746,10 @@ function AddTransactionModal({
                     Tidak ada produk dengan stok tersedia.
                   </p>
                 )}
+
                 {lineItems.map((row, index) => {
                   const calculated = computedLineItems[index];
+
                   const selectedProduct = products.find(
                     (product) => String(product.idProduk) === String(row.idProduk)
                   );
@@ -759,7 +759,6 @@ function AddTransactionModal({
                       key={index}
                       className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end bg-white p-3 rounded-lg border border-slate-200"
                     >
-                      {/* Produk */}
                       <div className="sm:col-span-5 min-w-0">
                         <label className="block text-[11px] text-slate-400 mb-1">
                           Produk
@@ -784,7 +783,6 @@ function AddTransactionModal({
                         </select>
                       </div>
 
-                      {/* Jumlah */}
                       <div className="sm:col-span-2">
                         <label className="block text-[11px] text-slate-400 mb-1">
                           Jumlah Item
@@ -802,7 +800,6 @@ function AddTransactionModal({
                         />
                       </div>
 
-                      {/* Harga */}
                       <div className="sm:col-span-2">
                         <label className="block text-[11px] text-slate-400 mb-1">
                           Harga Satuan
@@ -813,7 +810,6 @@ function AddTransactionModal({
                         </div>
                       </div>
 
-                      {/* Subtotal */}
                       <div className="sm:col-span-2">
                         <label className="block text-[11px] text-slate-400 mb-1">
                           Subtotal
@@ -824,7 +820,6 @@ function AddTransactionModal({
                         </div>
                       </div>
 
-                      {/* Hapus */}
                       <div className="sm:col-span-1 flex justify-end">
                         <button
                           type="button"
@@ -842,7 +837,6 @@ function AddTransactionModal({
                 })}
               </div>
 
-              {/* Total */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-slate-200">
                 <span className="text-xs font-medium text-slate-600">
                   Total Nominal (Otomatis dari Subtotal Produk)
@@ -854,7 +848,6 @@ function AddTransactionModal({
               </div>
             </div>
           ) : (
-            /* Nominal Manual */
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1.5">
                 Nominal Transaksi (Rp)
@@ -874,7 +867,6 @@ function AddTransactionModal({
             </div>
           )}
 
-          {/* Metode dan Status */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1.5">
@@ -914,168 +906,182 @@ function AddTransactionModal({
             </div>
           </div>
 
-          {/* Referensi Kunjungan */}
-{form.jenis === 'Pemasukan' && (
-  <div className="pt-3 border-t border-slate-100">
-    <div className="w-full sm:max-w-[calc(50%-8px)]">
-      <label className="block text-xs font-medium text-slate-600 mb-1.5">
-        Pengunjung <span className="text-rose-500">*</span>
-      </label>
+          {form.jenis === 'Pemasukan' && (
+            <div className="pt-3 border-t border-slate-100">
+              <div className="w-full sm:max-w-[calc(50%-8px)]">
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">
+                  Pengunjung <span className="text-rose-500">*</span>
+                </label>
 
-      <div
-        className="relative"
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) {
-            setIsAttendanceDropdownOpen(false);
-          }
-        }}
-      >
-        <div className="relative">
-          <input
-            type="text"
-            required
-            value={
-              selectedAttendance
-                ? selectedAttendance.namaPengunjung
-                : attendanceSearch
-            }
-            onFocus={() => setIsAttendanceDropdownOpen(true)}
-            onChange={(event) => {
-              setSelectedAttendance(null);
-              handleChange('idKunjunganRef', '');
-              setAttendanceSearch(event.target.value);
-              setIsAttendanceDropdownOpen(true);
-            }}
-            placeholder="Cari nama pengunjung atau nomor loker..."
-            className={`${inputClass} pr-10`}
-          />
-
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-        </div>
-
-        {selectedAttendance && (
-          <div className="mt-2 p-3 rounded-lg border border-emerald-200 bg-emerald-50">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold text-slate-800">
-                  {selectedAttendance.namaPengunjung}
-                </p>
-
-                <p className="text-[11px] text-slate-600 mt-1">
-                  Kunjungan #{selectedAttendance.idKunjungan}
-                </p>
-
-                <p className="text-[11px] text-slate-500 mt-1">
-                  {selectedAttendance.tanggalKunjungan}
-                  {' · '}
-                  {selectedAttendance.waktuCheckIn || '-'}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedAttendance(null);
-                  handleChange('idKunjunganRef', '');
-                  setAttendanceSearch('');
-                  setIsAttendanceDropdownOpen(true);
-                }}
-                className="text-xs text-emerald-700 hover:underline"
-              >
-                Ganti
-              </button>
-            </div>
-          </div>
-        )}
-
-        {isAttendanceDropdownOpen && !selectedAttendance && (
-          <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden">
-            <div className="max-h-56 overflow-y-auto">
-              {attendanceSearchLoading ? (
-                <p className="p-4 text-xs text-center text-slate-500">
-                  Mencari pengunjung...
-                </p>
-              ) : attendanceError ? (
-                <p className="p-4 text-xs text-center text-rose-600">
-                  {attendanceError}
-                </p>
-              ) : attendance.length === 0 ? (
-                <p className="p-4 text-xs text-center text-slate-500">
-                  Pengunjung tidak ditemukan.
-                </p>
-              ) : (
-                attendance.map((visit) => (
-                  <button
-                    key={visit.idKunjungan}
-                    type="button"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => {
-                      setSelectedAttendance(visit);
-                      handleChange(
-                        'idKunjunganRef',
-                        String(visit.idKunjungan)
-                      );
-                      setAttendanceSearch('');
+                <div
+                  className="relative"
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) {
                       setIsAttendanceDropdownOpen(false);
-                    }}
-                    className="w-full text-left px-3 py-2.5 border-b border-slate-100 hover:bg-slate-50"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-slate-800">
-                        {visit.namaPengunjung}
-                      </span>
+                    }
+                  }}
+                >
+                  <div className="relative">
+                    <input
+                      type="text"
+                      required
+                      value={
+                        selectedAttendance
+                          ? selectedAttendance.namaPengunjung
+                          : attendanceSearch
+                      }
+                      onFocus={() => setIsAttendanceDropdownOpen(true)}
+                      onChange={(event) => {
+                        setSelectedAttendance(null);
+                        handleChange('idKunjunganRef', '');
+                        setAttendanceSearch(event.target.value);
+                        setIsAttendanceDropdownOpen(true);
+                      }}
+                      placeholder="Cari nama pengunjung atau nomor loker..."
+                      className={`${inputClass} pr-10`}
+                    />
 
-                      <span className="text-[10px] text-slate-500">
-                        #{visit.idKunjungan}
-                      </span>
+                    <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  </div>
+
+                  {selectedAttendance && (
+                    <div className="mt-2 p-3 rounded-lg border border-emerald-200 bg-emerald-50">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-xs font-semibold text-slate-800">
+                            {selectedAttendance.namaPengunjung}
+                          </p>
+
+                          <p className="text-[11px] text-slate-600 mt-1">
+                            Kunjungan #{selectedAttendance.idKunjungan}
+                          </p>
+
+                          <p className="text-[11px] text-slate-500 mt-1">
+                            {selectedAttendance.tanggalKunjungan}
+                            {' · '}
+                            {selectedAttendance.waktuCheckIn || '-'}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedAttendance(null);
+                            handleChange('idKunjunganRef', '');
+                            setAttendanceSearch('');
+                            setIsAttendanceDropdownOpen(true);
+                          }}
+                          className="text-xs text-emerald-700 hover:underline"
+                        >
+                          Ganti
+                        </button>
+                      </div>
                     </div>
+                  )}
 
-                    <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[10px] text-slate-500">
-                      <span>
-                        {visit.tanggalKunjungan || '-'}
-                      </span>
+                  {isAttendanceDropdownOpen && !selectedAttendance && (
+                    <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden">
+                      <div className="max-h-56 overflow-y-auto">
+                        {attendanceSearchLoading ? (
+                          <p className="p-4 text-xs text-center text-slate-500">
+                            Mencari pengunjung...
+                          </p>
+                        ) : attendanceError ? (
+                          <p className="p-4 text-xs text-center text-rose-600">
+                            {attendanceError}
+                          </p>
+                        ) : attendance.length === 0 ? (
+                          <p className="p-4 text-xs text-center text-slate-500">
+                            Pengunjung tidak ditemukan.
+                          </p>
+                        ) : (
+                          attendance.map((visit) => (
+                            <button
+                              key={visit.idKunjungan}
+                              type="button"
+                              onMouseDown={(event) => event.preventDefault()}
+                              onClick={() => {
+                                setSelectedAttendance(visit);
+                                handleChange(
+                                  'idKunjunganRef',
+                                  String(visit.idKunjungan)
+                                );
+                                setAttendanceSearch('');
+                                setIsAttendanceDropdownOpen(false);
+                              }}
+                              className="w-full text-left px-3 py-2.5 border-b border-slate-100 hover:bg-slate-50"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-medium text-slate-800">
+                                  {visit.namaPengunjung}
+                                </span>
 
-                      <span>
-                        {visit.waktuCheckIn || '-'}
-                      </span>
+                                <span className="text-[10px] text-slate-500">
+                                  #{visit.idKunjungan}
+                                </span>
+                              </div>
 
-                      {visit.nomorLoker && (
-                        <span>
-                          Loker: {visit.nomorLoker}
-                        </span>
+                              <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[10px] text-slate-500">
+                                <span>
+                                  {visit.tanggalKunjungan || '-'}
+                                </span>
+
+                                <span>
+                                  {visit.waktuCheckIn || '-'}
+                                </span>
+
+                                {visit.nomorLoker && (
+                                  <span>
+                                    Loker: {visit.nomorLoker}
+                                  </span>
+                                )}
+
+                                <span>
+                                  {visit.statusPengunjung || '-'}
+                                </span>
+
+                                <span className={
+                                  visit.statusKunjungan === 'Selesai'
+                                    ? 'font-medium text-teal-700'
+                                    : 'font-medium text-amber-700'
+                                }>
+                                  {visit.statusKunjungan || 'Status belum tersedia'}
+                                </span>
+
+                                {visit.waktuCheckOut && (
+                                  <span>
+                                    Check-out: {visit.waktuCheckOut}
+                                  </span>
+                                )}
+                              </div>
+                            </button>
+                          ))
+                        )}
+                      </div>
+
+                      {attendancePagination.page <
+                        attendancePagination.total_pages && (
+                        <button
+                          type="button"
+                          onMouseDown={(event) => event.preventDefault()}
+                          disabled={attendanceLoadMoreLoading}
+                          onClick={() =>
+                            onLoadMoreAttendance(form.tanggal, attendanceSearch)
+                          }
+                          className="w-full py-2.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border-t border-slate-200 disabled:opacity-50"
+                        >
+                          {attendanceLoadMoreLoading
+                            ? 'Memuat...'
+                            : `Muat lebih banyak (${attendance.length} dari ${attendancePagination.total_data})`}
+                        </button>
                       )}
-
-                      <span>
-                        {visit.statusPengunjung || '-'}
-                      </span>
                     </div>
-                  </button>
-                ))
-              )}
+                  )}
+                </div>
+              </div>
             </div>
+          )}
 
-            {attendancePagination.page <
-              attendancePagination.total_pages && (
-              <button
-                type="button"
-                onMouseDown={(event) => event.preventDefault()}
-                disabled={attendanceLoadMoreLoading}
-                onClick={onLoadMoreAttendance}
-                className="w-full py-2.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border-t border-slate-200 disabled:opacity-50"
-              >
-                {attendanceLoadMoreLoading
-                  ? 'Memuat...'
-                  : `Muat lebih banyak (${attendance.length} dari ${attendancePagination.total_data})`}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  </div>
-)}
-
-          {/* Footer */}
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
             <button
               type="button"
@@ -1090,7 +1096,7 @@ function AddTransactionModal({
               disabled={isSaving}
               className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
-                {isSaving ? 'Menyimpan...' : 'Simpan Transaksi'}
+              {isSaving ? 'Menyimpan...' : 'Simpan Transaksi'}
             </button>
           </div>
         </form>
@@ -1099,73 +1105,61 @@ function AddTransactionModal({
   );
 }
 
-
 function TransactionsPage() {
-
   const [jenisFilter, setJenisFilter] = useState('Semua Jenis');
   const [statusFilter, setStatusFilter] = useState('Semua Status');
   const [tanggalMulai, setTanggalMulai] = useState('');
   const [tanggalAkhir, setTanggalAkhir] = useState('');
   const [search, setSearch] = useState('');
-
   const [debouncedSearch, setDebouncedSearch] = useState('');
 
   useEffect(() => {
-  const timeoutId = setTimeout(() => {
-    setDebouncedSearch(search.trim());
-  }, 350);
+    const timeoutId = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 350);
 
-  return () => clearTimeout(timeoutId);
-}, [search]);
+    return () => clearTimeout(timeoutId);
+  }, [search]);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedTransaction, setSelectedTransaction] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
+
   const {
-  transactions: paginatedTransactions,
-  summary,
-  pagination,
+    transactions: paginatedTransactions,
+    summary,
+    pagination,
+    products: apiProducts,
+    attendance: apiAttendance,
+    categories: apiCategories,
+    attendancePagination,
+    attendanceSearchLoading,
+    attendanceLoadMoreLoading,
+    attendanceError,
+    searchAttendance,
+    loadMoreAttendance,
+    isLoading,
+    referenceLoading,
+    referenceError,
+    error,
+    actionError,
+    loadTransactions,
+    settleTransaction,
+    saveIncome,
+    saveExpense,
+    isSaving,
+  } = useTransactions({
+    page: currentPage,
+    jenis: jenisFilter,
+    status: statusFilter,
+    tanggalMulai,
+    tanggalAkhir,
+    search: debouncedSearch,
+  });
 
-  products: apiProducts,
-  attendance: apiAttendance,
-  categories: apiCategories,
-
-  attendancePagination,
-  attendanceSearchLoading,
-  attendanceLoadMoreLoading,
-  attendanceError,
-  searchAttendance,
-  loadMoreAttendance,
-
-  isLoading,
-  referenceLoading,
-  referenceError,
-  error,
-  actionError,
-  loadTransactions,
-  settleTransaction,
-  saveIncome,
-  saveExpense,
-  isSaving,
-} = useTransactions({
-  page: currentPage,
-  jenis: jenisFilter,
-  status: statusFilter,
-  tanggalMulai,
-  tanggalAkhir,
-  search: debouncedSearch,
-});
-
-  // Pagination dari response backend.
   const pageSize = pagination.limit || 8;
-
   const safePage = pagination.page || currentPage;
-
-  const totalPages = Math.max(
-  1,
-  pagination.total_pages || 1
-  );
-
+  const totalPages = Math.max(1, pagination.total_pages || 1);
   const totalTransactions = pagination.total_data || 0;
 
   const resetFilters = () => {
@@ -1182,62 +1176,57 @@ function TransactionsPage() {
     setCurrentPage(1);
   };
 
- const handleAddTransaction = async (form) => {
-  let success = false;
+  const handleAddTransaction = async (form) => {
+    let success = false;
 
-  // POST Pemasukan
-  if (form.jenis === 'Pemasukan') {
-    const payload = {
-      id_kategori: 3,
-      id_kunjungan: Number(form.idKunjunganRef),
-      metode_pembayaran: form.metode,
-      status_pembayaran:
-        form.status === 'Belum Lunas' ? 'Belum_Bayar' : 'Lunas',
-      tanggal_transaksi: `${form.tanggal}T00:00:00.000Z`,
-      deskripsi: form.deskripsi.trim(),
-      item_penjualan: form.detailProduk.map((item) => ({
-        id_produk: Number(item.idProduk),
-        jumlah_item: Number(item.jumlah),
-      })),
-    };
+    if (form.jenis === 'Pemasukan') {
+      const payload = {
+        id_kategori: 3,
+        id_kunjungan: Number(form.idKunjunganRef),
+        metode_pembayaran: form.metode,
+        status_pembayaran:
+          form.status === 'Belum Lunas' ? 'Belum_Bayar' : 'Lunas',
+        tanggal_transaksi: `${form.tanggal}T00:00:00.000Z`,
+        deskripsi: form.deskripsi.trim(),
+        item_penjualan: (form.detailProduk || []).map((item) => ({
+          id_produk: Number(item.idProduk),
+          jumlah_item: Number(item.jumlah),
+        })),
+      };
 
-    success = await saveIncome(payload);
-  }
+      success = await saveIncome(payload);
+    } else if (form.jenis === 'Pengeluaran') {
+      const payload = {
+        id_kategori: Number(form.idKategori),
+        metode_pembayaran: form.metode,
+        total_transaksi: Number(form.nominal),
+        status_pembayaran:
+          form.status === 'Belum Lunas' ? 'Belum_Bayar' : 'Lunas',
+        tanggal_transaksi: `${form.tanggal}T00:00:00.000Z`,
+        deskripsi: form.deskripsi.trim(),
+      };
 
-  // POST Pengeluaran
-  else if (form.jenis === 'Pengeluaran') {
-    const payload = {
-      id_kategori: Number(form.idKategori),
-      metode_pembayaran: form.metode,
-      total_transaksi: Number(form.nominal),
-      status_pembayaran:
-        form.status === 'Belum Lunas' ? 'Belum_Bayar' : 'Lunas',
-      tanggal_transaksi: `${form.tanggal}T00:00:00.000Z`,
-      deskripsi: form.deskripsi.trim(),
-    };
+      success = await saveExpense(payload);
+    }
 
-    success = await saveExpense(payload);
-  }
+    if (!success) return;
 
-  if (!success) return;
+    resetFilters();
+    setCurrentPage(1);
+    setShowAddModal(false);
+  };
 
-  resetFilters();
-  setCurrentPage(1);
-  setShowAddModal(false);
-};
+  const handleMarkAsPaid = async (transactionId) => {
+    const success = await settleTransaction(transactionId);
 
-const handleMarkAsPaid = async (transactionId) => {
-  const success = await settleTransaction(transactionId);
+    if (!success) return;
 
-  if (!success) return;
-
-  // Perbarui modal detail jika transaksi sedang dibuka.
-  setSelectedTransaction((current) =>
-    current?.id === transactionId
-      ? { ...current, status: 'Lunas' }
-      : current
-  );
-};
+    setSelectedTransaction((current) =>
+      current?.id === transactionId
+        ? { ...current, status: 'Lunas' }
+        : current
+    );
+  };
 
   const inputClass =
     'h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-[12px] text-slate-700 outline-none focus:border-zinc-800';
@@ -1302,7 +1291,9 @@ const handleMarkAsPaid = async (transactionId) => {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[140px_150px_minmax(280px,1fr)_minmax(260px,1fr)] gap-2">
         <select
           value={jenisFilter}
-          onChange={(e) => handleFilterChange(setJenisFilter, e.target.value)}
+          onChange={(event) =>
+            handleFilterChange(setJenisFilter, event.target.value)
+          }
           className={inputClass}
           aria-label="Filter jenis transaksi"
         >
@@ -1313,7 +1304,9 @@ const handleMarkAsPaid = async (transactionId) => {
 
         <select
           value={statusFilter}
-          onChange={(e) => handleFilterChange(setStatusFilter, e.target.value)}
+          onChange={(event) =>
+            handleFilterChange(setStatusFilter, event.target.value)
+          }
           className={inputClass}
           aria-label="Filter status pembayaran"
         >
@@ -1328,7 +1321,9 @@ const handleMarkAsPaid = async (transactionId) => {
           <input
             type="date"
             value={tanggalMulai}
-            onChange={(e) => handleFilterChange(setTanggalMulai, e.target.value)}
+            onChange={(event) =>
+              handleFilterChange(setTanggalMulai, event.target.value)
+            }
             className="w-full min-w-0 text-[11.5px] text-slate-600 bg-transparent outline-none"
             aria-label="Tanggal mulai"
           />
@@ -1339,7 +1334,9 @@ const handleMarkAsPaid = async (transactionId) => {
             type="date"
             value={tanggalAkhir}
             min={tanggalMulai || undefined}
-            onChange={(e) => handleFilterChange(setTanggalAkhir, e.target.value)}
+            onChange={(event) =>
+              handleFilterChange(setTanggalAkhir, event.target.value)
+            }
             className="w-full min-w-0 text-[11.5px] text-slate-600 bg-transparent outline-none"
             aria-label="Tanggal akhir"
           />
@@ -1351,7 +1348,9 @@ const handleMarkAsPaid = async (transactionId) => {
           <input
             type="text"
             value={search}
-            onChange={(e) => handleFilterChange(setSearch, e.target.value)}
+            onChange={(event) =>
+              handleFilterChange(setSearch, event.target.value)
+            }
             placeholder="Cari deskripsi atau kategori..."
             className="w-full h-full pl-9 pr-9 rounded-lg border border-slate-200 bg-white text-[12px] text-slate-700 placeholder:text-slate-400 outline-none focus:border-zinc-800"
           />
@@ -1371,28 +1370,29 @@ const handleMarkAsPaid = async (transactionId) => {
 
       {/* Transaction Table */}
       {actionError && (
-  <div className="mb-3 p-3 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-xs">
-    {actionError}
-  </div>
-)}
+        <div className="mb-3 p-3 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-xs">
+          {actionError}
+        </div>
+      )}
+
       <div className="bg-white rounded-xl border border-slate-200/80 overflow-hidden min-w-0">
         {isLoading ? (
-  <div className="p-12 text-center text-sm text-slate-500">
-    Memuat data transaksi...
-  </div>
-) : error ? (
-  <div className="p-12 text-center space-y-3">
-    <p className="text-sm text-rose-600">{error}</p>
+          <div className="p-12 text-center text-sm text-slate-500">
+            Memuat data transaksi...
+          </div>
+        ) : error ? (
+          <div className="p-12 text-center space-y-3">
+            <p className="text-sm text-rose-600">{error}</p>
 
-    <button
-      type="button"
-      onClick={loadTransactions}
-      className="px-3.5 py-2 rounded-lg border border-slate-200 text-sm hover:bg-slate-50"
-    >
-      Coba Lagi
-    </button>
-  </div>
-) : paginatedTransactions.length === 0 ? (
+            <button
+              type="button"
+              onClick={loadTransactions}
+              className="px-3.5 py-2 rounded-lg border border-slate-200 text-sm hover:bg-slate-50"
+            >
+              Coba Lagi
+            </button>
+          </div>
+        ) : paginatedTransactions.length === 0 ? (
           <div className="p-12 text-center space-y-3">
             <div className="mx-auto w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
               <ReceiptText className="w-5 h-5" />
@@ -1416,7 +1416,84 @@ const handleMarkAsPaid = async (transactionId) => {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            {/* Mobile & tablet: transaction cards */}
+            <div className="xl:hidden divide-y divide-slate-100">
+              {paginatedTransactions.map((item) => (
+                <article key={item.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-slate-500">
+                        {formatDate(item.tanggal)}
+                      </p>
+
+                      <p className="mt-1 text-[10px] font-mono text-slate-400">
+                        {item.kode}
+                      </p>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1">
+                      {item.status === 'Belum Lunas' && (
+                        <button
+                          type="button"
+                          onClick={() => handleMarkAsPaid(item.id)}
+                          disabled={isSaving}
+                          className="inline-flex items-center gap-1 rounded-md bg-teal-50 px-2 py-1.5 text-[10px] font-medium text-teal-700 hover:bg-teal-100 disabled:opacity-50"
+                          title="Tandai Lunas"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Lunasi
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTransaction(item)}
+                        className="inline-flex rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-900"
+                        title="Lihat detail transaksi"
+                        aria-label={`Detail ${item.kode}`}
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="break-words text-sm font-semibold text-slate-800">
+                      {item.deskripsi}
+                    </p>
+
+                    <p className="mt-1 text-xs text-slate-500">
+                      {item.kategori} · {item.metode}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <TypeBadge jenis={item.jenis} />
+                    <StatusBadge status={item.status} />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                    <span className="text-xs text-slate-500">
+                      Nominal
+                    </span>
+
+                    <span
+                      className={`text-sm font-semibold tabular-nums ${
+                        item.jenis === 'Pengeluaran'
+                          ? 'text-rose-700'
+                          : 'text-slate-900'
+                      }`}
+                    >
+                      {item.jenis === 'Pengeluaran' ? '- ' : ''}
+                      {formatCurrency(item.nominal)}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            {/* Desktop: transaction table */}
+            <div className="hidden xl:block overflow-x-auto">
               <table className="w-full min-w-[850px] text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200/80 bg-slate-50/60 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
@@ -1473,30 +1550,30 @@ const handleMarkAsPaid = async (transactionId) => {
                       </td>
 
                       <td className="py-4 px-5 text-center">
-  <div className="inline-flex items-center justify-center gap-1.5">
-    {item.status === 'Belum Lunas' && (
-      <button
-        type="button"
-        onClick={() => handleMarkAsPaid(item.id)}
-        className="px-2.5 py-1.5 rounded-md bg-teal-50 hover:bg-teal-100 text-teal-700 text-[11px] font-medium inline-flex items-center gap-1"
-        title="Tandai Lunas"
-      >
-        <CheckCircle2 className="w-3.5 h-3.5" />
-        Lunasi
-      </button>
-    )}
+                        <div className="inline-flex items-center justify-center gap-1.5">
+                          {item.status === 'Belum Lunas' && (
+                            <button
+                              type="button"
+                              onClick={() => handleMarkAsPaid(item.id)}
+                              className="px-2.5 py-1.5 rounded-md bg-teal-50 hover:bg-teal-100 text-teal-700 text-[11px] font-medium inline-flex items-center gap-1"
+                              title="Tandai Lunas"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Lunasi
+                            </button>
+                          )}
 
-    <button
-      type="button"
-      onClick={() => setSelectedTransaction(item)}
-      className="inline-flex p-2 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100"
-      title="Lihat detail transaksi"
-      aria-label={`Detail ${item.kode}`}
-    >
-      <Eye className="w-4 h-4" />
-    </button>
-  </div>
-</td>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedTransaction(item)}
+                            className="inline-flex p-2 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100"
+                            title="Lihat detail transaksi"
+                            aria-label={`Detail ${item.kode}`}
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -1508,8 +1585,8 @@ const handleMarkAsPaid = async (transactionId) => {
               <span>
                 {totalTransactions > 0
                   ? `${(safePage - 1) * pageSize + 1}–${Math.min(
-                    safePage * pageSize,
-                    totalTransactions
+                      safePage * pageSize,
+                      totalTransactions
                     )} dari ${totalTransactions} transaksi`
                   : '0 transaksi'}
               </span>
@@ -1518,7 +1595,9 @@ const handleMarkAsPaid = async (transactionId) => {
                 <button
                   type="button"
                   disabled={safePage <= 1}
-                  onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                  onClick={() =>
+                    setCurrentPage((page) => Math.max(1, page - 1))
+                  }
                   className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40"
                   aria-label="Halaman sebelumnya"
                 >
@@ -1532,7 +1611,9 @@ const handleMarkAsPaid = async (transactionId) => {
                 <button
                   type="button"
                   disabled={safePage >= totalPages}
-                  onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+                  onClick={() =>
+                    setCurrentPage((page) => Math.min(totalPages, page + 1))
+                  }
                   className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40"
                   aria-label="Halaman berikutnya"
                 >
@@ -1544,30 +1625,30 @@ const handleMarkAsPaid = async (transactionId) => {
         )}
       </div>
 
-      {/* Transaction Detail Modal */}
       {selectedTransaction && (
         <TransactionModal
           transaction={selectedTransaction}
           onClose={() => setSelectedTransaction(null)}
         />
       )}
-  {showAddModal && (
-  <AddTransactionModal
-    products={apiProducts}
-    attendance={apiAttendance}
-    attendancePagination={attendancePagination}
-    attendanceSearchLoading={attendanceSearchLoading}
-    attendanceLoadMoreLoading={attendanceLoadMoreLoading}
-    attendanceError={attendanceError}
-    onSearchAttendance={searchAttendance}
-    onLoadMoreAttendance={loadMoreAttendance}
-    categories={apiCategories}
-    referenceError={referenceError}
-    onClose={() => setShowAddModal(false)}
-    onSave={handleAddTransaction}
-    isSaving={isSaving}
-  />
-)}
+
+      {showAddModal && (
+        <AddTransactionModal
+          products={apiProducts}
+          attendance={apiAttendance}
+          attendancePagination={attendancePagination}
+          attendanceSearchLoading={attendanceSearchLoading}
+          attendanceLoadMoreLoading={attendanceLoadMoreLoading}
+          attendanceError={attendanceError}
+          onSearchAttendance={searchAttendance}
+          onLoadMoreAttendance={loadMoreAttendance}
+          categories={apiCategories}
+          referenceError={referenceError}
+          onClose={() => setShowAddModal(false)}
+          onSave={handleAddTransaction}
+          isSaving={isSaving}
+        />
+      )}
     </div>
   );
 }
