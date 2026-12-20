@@ -40,7 +40,7 @@ const STATUS_TABS = [
 const PAYMENT_METHOD_OPTIONS = ['Cash', 'Transfer', 'QRIS'];
 const PAYMENT_STATUS_OPTIONS = [
   { value: 'Lunas', label: 'Lunas' },
-  { value: 'Belum_Bayar', label: 'Belum Bayar' },
+  { value: 'Belum_Bayar', label: 'Belum Lunas' },
 ];
 
 function formatDateIndo(dateString) {
@@ -899,7 +899,7 @@ useEffect(() => {
                           {pkg.nama_paket}
                         </h3>
                         <p className="text-[11.5px] text-slate-400">
-                          id_paket #{pkg.id_paket}
+                          Paket #{pkg.id_paket}
                         </p>
                       </div>
                     </div>

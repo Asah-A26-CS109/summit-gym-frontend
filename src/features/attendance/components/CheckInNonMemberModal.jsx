@@ -794,7 +794,7 @@ export default function CheckInNonMemberModal({
                         className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:border-zinc-400"
                       >
                         <option value="Lunas">Lunas</option>
-                        <option value="Belum_Bayar">Belum Bayar</option>
+                        <option value="Belum_Bayar">Belum Lunas</option>
                       </select>
                     </div>
                   </div>

@@ -499,14 +499,21 @@ const resetMemberHistory = () => {
 
   // Membuka form edit.
   const handleEditMember = (member) => {
+    const memberId = member.idMembership ?? member.id;
+    const isSameMember =
+      selectedMember &&
+      String(selectedMember.idMembership ?? selectedMember.id) ===
+        String(memberId);
+
     setSelectedMember(member);
     if (!Array.isArray(member?.riwayatMembership)) {
       setFormDetailLoading(true);
     }
     setFormDetailError('');
     setMemberSaveError('');
-    resetMemberHistory();
-    const memberId = member.idMembership ?? member.id;
+    if (!isSameMember) {
+      resetMemberHistory();
+    }
 
     navigateTo(`/members/${encodeURIComponent(memberId)}/edit`);
   };

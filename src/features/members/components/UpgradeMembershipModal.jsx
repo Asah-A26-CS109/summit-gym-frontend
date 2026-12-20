@@ -16,7 +16,7 @@ const PAYMENT_METHODS = ['Cash', 'Transfer', 'QRIS'];
 
 const PAYMENT_STATUSES = [
   { value: 'Lunas', label: 'Lunas' },
-  { value: 'Belum_Bayar', label: 'Belum Bayar' },
+  { value: 'Belum_Bayar', label: 'Belum Lunas' },
 ];
 
 function normalizePackageName(name = '') {

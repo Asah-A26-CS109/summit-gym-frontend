@@ -28,7 +28,7 @@ const PAYMENT_METHOD_OPTIONS = [
 
 const PAYMENT_STATUS_OPTIONS = [
   { value: 'Lunas', label: 'Lunas' },
-  { value: 'Belum_Bayar', label: 'Belum Bayar' },
+  { value: 'Belum_Bayar', label: 'Belum Lunas' },
 ];
 
 function getTodayDate() {
