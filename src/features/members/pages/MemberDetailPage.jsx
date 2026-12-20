@@ -2,14 +2,12 @@
 import { useState } from 'react';
 import UpgradeMembershipModal from '../components/UpgradeMembershipModal';
 import RenewMembershipModal from '../components/RenewMembershipModal';
+import AIInsightCard from '../components/AIInsightCard';
 import {
   ArrowLeft,
   Edit3,
   Phone,
   MapPin,
-  Sparkles,
-  Copy,
-  Check,
   CreditCard,
   CheckCircle2,
   Clock,
@@ -65,33 +63,6 @@ function MembershipBadge({ status }) {
     >
       {icons[status]}
       {status || 'Belum tersedia'}
-    </span>
-  );
-}
-
-function RiskBadge({ risk }) {
-  const styles = {
-    Rendah: 'bg-teal-50 text-teal-800 border-teal-200',
-    Sedang: 'bg-amber-50 text-amber-800 border-amber-200',
-    Tinggi: 'bg-rose-50 text-rose-800 border-rose-200',
-  };
-
-  if (!risk) {
-    return (
-      <span className="text-[11.5px] text-slate-400">
-        Belum tersedia
-      </span>
-    );
-  }
-
-  return (
-    <span
-      className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11.5px] font-medium ${
-        styles[risk] || 'bg-slate-100 text-slate-700 border-slate-200'
-      }`}
-    >
-      <Sparkles className="w-3 h-3" />
-      {risk}
     </span>
   );
 }
@@ -197,9 +168,7 @@ function MemberDetailPage({
   onCopyReminderSuccess = () => {},
 }) {
   const [historyTab, setHistoryTab] = useState('kunjungan');
-  const [reminderModalOpen, setReminderModalOpen] = useState(false);
-  const [draftText, setDraftText] = useState('');
-  const [copied, setCopied] = useState(false);
+
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [renewModalOpen, setRenewModalOpen] = useState(false);
 
@@ -267,30 +236,6 @@ const canUpgradeMembership =
   const subscriptionTotal =
   memberSubscriptionsPagination.total_data ??
   memberSubscriptions.length;
-
-  const buildReminderText = () => {
-  return `Halo, Kak ${member.nama}! Kami dari Summit Gym ingin mengingatkan bahwa masa membership paket ${currentPackage} Anda akan berakhir pada ${formatDateIndo(
-    currentEndDate
-  )}. Apabila ingin melanjutkan membership, silakan hubungi admin kami. Terima kasih!`;
-  };
-
-  const handleGenerateReminder = () => {
-    setCopied(false);
-    setDraftText(buildReminderText());
-    setReminderModalOpen(true);
-  };
-
-  const handleCopyText = async () => {
-    if (!draftText.trim()) return;
-
-    try {
-      await navigator.clipboard.writeText(draftText);
-      setCopied(true);
-      onCopyReminderSuccess();
-    } catch {
-      setCopied(false);
-    }
-  };
 
   return (
     <div className="space-y-6">
@@ -417,37 +362,13 @@ const canUpgradeMembership =
           </div>
 
           {/* AI Insight */}
-          <div className="bg-white rounded-xl border border-slate-200/80 p-5 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-zinc-800" />
-
-                <h3 className="text-[14.5px] font-semibold text-slate-900">
-                  Prediksi Perpanjangan AI
-                </h3>
-              </div>
-
-              <RiskBadge risk={member.risikoAI} />
-            </div>
-
-            <p className="text-[12.5px] text-slate-500 leading-relaxed">
-              Berdasarkan frekuensi kunjungan (
-              {member.kunjungan30Hari != null
-                ? `${member.kunjungan30Hari} kali`
-                : 'data belum tersedia '}
-              dalam 30 hari terakhir) dan riwayat perpanjangan.
-            </p>
-
-            <button
-              type="button"
-              onClick={handleGenerateReminder}
-              className="w-full py-2 px-3.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium text-[13px] flex items-center justify-center gap-2"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[#FDD103]" />
-              Buat Draf Pengingat
-            </button>
-          </div>
-        </div>
+          <AIInsightCard
+            member={member}
+            currentPackage={currentPackage}
+            currentEndDate={currentEndDate}
+            onCopyReminderSuccess={onCopyReminderSuccess}
+          />
+        </div> {/* End Left Column */}
 
         {/* Right Column */}
         <div className="lg:col-span-8 bg-white rounded-xl border border-slate-200/80 overflow-hidden flex flex-col">
@@ -648,69 +569,6 @@ const canUpgradeMembership =
     onSubmit={onRenewMembership}
   />
 )}
-
-      {/* Reminder Modal */}
-      {reminderModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-[2px]">
-          <div className="w-full max-w-lg bg-white rounded-xl border border-slate-200 shadow-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/50">
-              <h2 className="text-[17px] font-semibold text-slate-900">
-                Draf Pengingat Perpanjangan
-              </h2>
-
-              <p className="text-[13px] text-slate-500 mt-0.5">
-                Pesan pengingat untuk {member.nama} ({currentPackage})
-              </p>
-            </div>
-
-            <div className="px-6 py-5 space-y-3">
-              <textarea
-                rows={5}
-                value={draftText}
-                onChange={(event) => setDraftText(event.target.value)}
-                className="w-full p-3.5 text-[13.5px] leading-relaxed rounded-xl border border-zinc-200 bg-zinc-50/50 focus:bg-white text-zinc-800 focus:outline-none focus:border-zinc-900"
-              />
-
-              <p className="text-[12px] text-slate-400">
-                Draf ini masih berupa template simulasi dan dapat disunting
-                sebelum disalin.
-              </p>
-            </div>
-
-            <div className="px-6 py-4 border-t border-slate-200 bg-slate-50/70 flex items-center justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setReminderModalOpen(false)}
-                className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[13.5px] font-medium"
-              >
-                Tutup
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCopyText}
-                className={`px-4 py-2 rounded-lg text-[13.5px] font-medium flex items-center gap-2 ${
-                  copied
-                    ? 'bg-teal-600 text-white'
-                    : 'bg-[#18181B] hover:bg-zinc-800 text-white'
-                }`}
-              >
-                {copied ? (
-                  <>
-                    <Check className="w-4 h-4" />
-                    Tersalin
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4" />
-                    Salin Pesan
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
