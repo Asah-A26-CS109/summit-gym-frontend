@@ -1,16 +1,100 @@
-# React + Vite
+# Summit Gym Management System – Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Frontend aplikasi manajemen operasional gym untuk mengelola member, kunjungan, membership, transaksi, dan produk.
 
-Currently, two official plugins are available:
+## Tech Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- React
+- Vite
+- JavaScript (JSX)
+- Tailwind CSS
+- React Router DOM
+- Lucide React
 
-## React Compiler
+## Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Authentication:** Login dan proteksi halaman.
+- **Member:** Registrasi, edit, detail, renewal, dan upgrade membership.
+- **Attendance:** Check-in, check-out, dan riwayat kunjungan.
+- **Subscription:** Pengelolaan membership.
+- **Transaction:** Pencatatan pemasukan dan pengeluaran.
+- **Products:** Pengelolaan produk dan stok.
+- **AI Integration:** Prediksi risiko membership dan draft pesan pengingat.
+- **Analytics:** Integrasi dashboard Streamlit.
 
-## Expanding the ESLint configuration
+## Requirements
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- Node.js
+- npm
+- Git
+
+## Installation
+
+Clone repository:
+
+```bash
+git clone https://github.com/Asah-A26-CS109/summit-gym-frontend.git
+```
+
+Masuk ke folder project:
+
+```bash
+cd summit-gym-frontend
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+## Environment Configuration
+
+Salin `.env.example` menjadi `.env.local`:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+Konfigurasi environment:
+
+```env
+VITE_API_BASE_URL=https://summit-gym-backend.onrender.com/api/v1
+VITE_STREAMLIT_URL=https://summitgymdashboard.streamlit.app/
+```
+
+Untuk menggunakan backend lokal, ubah `VITE_API_BASE_URL` menjadi:
+
+```env
+VITE_API_BASE_URL=http://localhost:3000/api/v1
+```
+
+## Run Application
+
+Menjalankan development server:
+
+```bash
+npm run dev
+```
+
+Build untuk production:
+
+```bash
+npm run build
+```
+
+Preview production build:
+
+```bash
+npm run preview
+```
+
+Menjalankan ESLint:
+
+```bash
+npm run lint
+```
+
+## Repository
+
+[Summit Gym Frontend – GitHub](https://github.com/Asah-A26-CS109/summit-gym-frontend)
