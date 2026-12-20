@@ -42,9 +42,8 @@ function RiskBadge({ risk }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11.5px] font-medium ${
-        styles[risk] || 'border-slate-200 bg-slate-100 text-slate-700'
-      }`}
+      className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11.5px] font-medium ${styles[risk] || 'border-slate-200 bg-slate-100 text-slate-700'
+        }`}
     >
       <Sparkles className="h-3 w-3" />
       {risk}
@@ -56,7 +55,7 @@ export default function AIInsightCard({
   member,
   currentPackage,
   currentEndDate,
-  onCopyReminderSuccess = () => {},
+  onCopyReminderSuccess = () => { },
 }) {
   const { accessToken } = useAuth();
 
@@ -104,7 +103,7 @@ export default function AIInsightCard({
 
       const daysLeft =
         result.sisa_hari === null ||
-        result.sisa_hari === undefined
+          result.sisa_hari === undefined
           ? null
           : Number(result.sisa_hari);
 
@@ -119,7 +118,7 @@ export default function AIInsightCard({
     } catch (err) {
       setDraftError(
         err.message ||
-          'Gagal membuat draf pengingat. Silakan coba lagi.'
+        'Gagal membuat draf pengingat. Silakan coba lagi.'
       );
     } finally {
       setIsGeneratingDraft(false);
@@ -231,36 +230,36 @@ export default function AIInsightCard({
               {(draftSource ||
                 draftDueDate ||
                 draftDaysLeft !== null) && (
-                <div className="flex flex-wrap items-center gap-2">
-                  {draftSource && (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-violet-100 bg-violet-50 px-2.5 py-1 text-[11px] font-medium text-violet-700">
-                      <Sparkles className="h-3 w-3" />
+                  <div className="flex flex-wrap items-center gap-2">
+                    {draftSource && (
+                      <span className="inline-flex items-center gap-1 rounded-md border border-violet-100 bg-violet-50 px-2.5 py-1 text-[11px] font-medium text-violet-700">
+                        <Sparkles className="h-3 w-3" />
 
-                      {draftSource.toLowerCase() === 'gemini'
-                        ? 'Dibuat dengan Gemini'
-                        : draftSource.toLowerCase() === 'template'
-                          ? 'Template cadangan'
-                          : `Sumber: ${draftSource}`}
-                    </span>
-                  )}
+                        {draftSource.toLowerCase() === 'gemini'
+                          ? 'Dibuat dengan AI'
+                          : draftSource.toLowerCase() === 'template'
+                            ? 'Dibuat dengan Template'
+                            : `Sumber: ${draftSource}`}
+                      </span>
+                    )}
 
-                  {draftDueDate && (
-                    <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] text-slate-600">
-                      Jatuh tempo: {formatDateIndo(draftDueDate)}
-                    </span>
-                  )}
+                    {draftDueDate && (
+                      <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] text-slate-600">
+                        Jatuh tempo: {formatDateIndo(draftDueDate)}
+                      </span>
+                    )}
 
-                  {draftDaysLeft !== null && (
-                    <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] text-slate-600">
-                      {draftDaysLeft > 0
-                        ? `Berakhir dalam ${draftDaysLeft} hari`
-                        : draftDaysLeft === 0
-                          ? 'Berakhir hari ini'
-                          : `Berakhir ${Math.abs(draftDaysLeft)} hari lalu`}
-                    </span>
-                  )}
-                </div>
-              )}
+                    {draftDaysLeft !== null && (
+                      <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] text-slate-600">
+                        {draftDaysLeft > 0
+                          ? `Berakhir dalam ${draftDaysLeft} hari`
+                          : draftDaysLeft === 0
+                            ? 'Berakhir hari ini'
+                            : `Berakhir ${Math.abs(draftDaysLeft)} hari lalu`}
+                      </span>
+                    )}
+                  </div>
+                )}
 
               {isGeneratingDraft ? (
                 <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-6 text-center">
@@ -342,11 +341,10 @@ export default function AIInsightCard({
                   !draftText.trim() ||
                   Boolean(draftError)
                 }
-                className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-[13px] font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                  copied
+                className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-[13px] font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${copied
                     ? 'bg-teal-600 text-white'
                     : 'bg-[#18181B] text-white hover:bg-zinc-800'
-                }`}
+                  }`}
               >
                 {copied ? (
                   <>
